@@ -78,6 +78,9 @@ messaging-rabbitmq = [
     "aio-pika>=9.0.0"
 ]
 cli = [
+    # Needed by itl_controlplane_sdk.cli.seed and itl_controlplane_sdk.plugin (the itlc
+    # plugin Plugin/PluginSource base classes) - a plugin package that uses either should
+    # depend on itl-controlplane-sdk[cli].
     "click>=8.0.0"
 ]
 # Convenience: install everything

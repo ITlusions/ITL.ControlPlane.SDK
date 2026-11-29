@@ -1,99 +1,74 @@
 ﻿# ITL ControlPlane SDK — Documentation
 
-> **Root docs:** [quick-start.md](./quick-start.md) · [quick-reference.md](./quick-reference.md)  
-> **Onboarding:** [getting-started/](./getting-started/README.md)
+Numbered `x.y-title.md` files, grouped into one subfolder per section (`x-section-name/`). `x` is the section, `y` is order within it — same convention used across the other ITL repos. `archive/` is untouched: superseded docs kept for historical reference, not part of the active numbering.
 
 ---
 
-## Structure
+## 1 — Getting Started
+| | |
+|---|---|
+| [1.0-quick-start.md](./1-getting-started/1.0-quick-start.md) | 5-minute setup and your first resource |
+| [1.1-quick-reference.md](./1-getting-started/1.1-quick-reference.md) | `ScopedResourceHandler` cheat-sheet |
+| [1.2-getting-started.md](./1-getting-started/1.2-getting-started.md) | Installation, key concepts |
 
-```
-docs/
-├── quick-start.md          ← Start here (new to the SDK)
-├── quick-reference.md      ← Handler API cheat-sheet
-├── getting-started/        ← Installation, 5-min example, key concepts
-│
-├── architecture/           ← System design & internals
-├── features/               ← Feature-specific guides
-├── guides/                 ← How-to guides, patterns, operations
-├── ci-cd/                  ← CI/CD pipelines & versioning
-├── roadmap/                ← Planned features & design docs
-│
-└── archive/                ← Superseded docs (historical reference)
-```
+## 2 — Architecture
+| | |
+|---|---|
+| [2.0-architecture.md](./2-architecture/2.0-architecture.md) | Complete system architecture, components, design principles |
+| [2.1-core-concepts.md](./2-architecture/2.1-core-concepts.md) | Scoped handlers, resource ID strategy (ARM/GUID/ARN/URN), modular architecture |
 
----
+## 3 — Features
+| | |
+|---|---|
+| [3.0-resource-groups.md](./3-features/3.0-resource-groups.md) | Resource group creation, scoped uniqueness, extensibility |
+| [3.1-handler-mixins.md](./3-features/3.1-handler-mixins.md) | The "Big 3": Timestamped / ProvisioningState / Validated resource handlers |
+| [3.2-location-validation.md](./3-features/3.2-location-validation.md) | `LocationsHandler`, 30+ Azure regions, 24 ITL custom locations |
+| [3.3-api-endpoints.md](./3-features/3.3-api-endpoints.md) | FastAPI integration, `AppFactory`, middleware, HTTP routing |
+| [3.4-async-patterns.md](./3-features/3.4-async-patterns.md) | Service Bus, async provider modes, message queuing |
+| [3.5-worker-roles.md](./3-features/3.5-worker-roles.md) | Job queue, worker lifecycle, async offloading, scaling |
 
-## Architecture
+## 4 — Guides
+| | |
+|---|---|
+| [4.0-common-patterns.md](./4-guides/4.0-common-patterns.md) | Common development patterns |
+| [4.1-advanced-patterns.md](./4-guides/4.1-advanced-patterns.md) | Advanced handler patterns and composition |
+| [4.2-data-modeling-and-schemas.md](./4-guides/4.2-data-modeling-and-schemas.md) | Data modeling and schema design |
+| [4.3-concurrency-and-async.md](./4-guides/4.3-concurrency-and-async.md) | Concurrency and async execution patterns |
+| [4.4-error-handling.md](./4-guides/4.4-error-handling.md) | Error handling patterns and best practices |
+| [4.5-rest-api-reference.md](./4-guides/4.5-rest-api-reference.md) | REST API conventions and reference |
+| [4.6-testing-guide.md](./4-guides/4.6-testing-guide.md) | Unit & integration testing strategies |
+| [4.7-seeding-guide.md](./4-guides/4.7-seeding-guide.md) | Seeding test/demo data |
+| [4.8-tenant-realm-id-integration.md](./4-guides/4.8-tenant-realm-id-integration.md) | Tenant/realm ID integration |
+| [4.9-monitoring.md](./4-guides/4.9-monitoring.md) | Observability, metrics, health checks |
+| [4.10-troubleshooting.md](./4-guides/4.10-troubleshooting.md) | Common issues and solutions |
+| [4.11-deployment.md](./4-guides/4.11-deployment.md) | Kubernetes, Docker, environment configuration |
+| [4.12-migration-and-upgrades.md](./4-guides/4.12-migration-and-upgrades.md) | Migration and upgrade paths |
+| [4.13-full-documentation-reference.md](./4-guides/4.13-full-documentation-reference.md) | Full reference, all handlers/options in one place |
+| [4.14-lifecycle-hooks-overview.md](./4-guides/4.14-lifecycle-hooks-overview.md) | Lifecycle hooks — complete overview |
+| [4.15-lifecycle-hooks-quick-reference.md](./4-guides/4.15-lifecycle-hooks-quick-reference.md) | Lifecycle hooks — one-page signature reference |
 
-| File | Description |
-|------|-------------|
-| [architecture/architecture.md](./architecture/architecture.md) | Complete system architecture, components, design principles |
-| [architecture/core-concepts.md](./architecture/core-concepts.md) | Scoped handlers, resource ID strategy, modular architecture |
+## 5 — CI/CD
+| | |
+|---|---|
+| [5.0-ci-cd-pipelines.md](./5-ci-cd/5.0-ci-cd-pipelines.md) | CI/CD pipelines & versioning |
 
----
-
-## Features
-
-| File | Description |
-|------|-------------|
-| [features/resource-groups.md](./features/resource-groups.md) | Resource group creation, scoped uniqueness, extensibility |
-| [features/handler-mixins.md](./features/handler-mixins.md) | Big 3: TimestampedResourceHandler, ProvisioningStateHandler, ValidatedResourceHandler |
-| [features/location-validation.md](./features/location-validation.md) | LocationsHandler, 30+ Azure regions, 24 ITL custom locations |
-| [features/api-endpoints.md](./features/api-endpoints.md) | FastAPI integration, AppFactory, middleware, HTTP routing |
-| [features/async-patterns.md](./features/async-patterns.md) | Service Bus, async provider modes, message queuing |
-| [features/worker-roles.md](./features/worker-roles.md) | Job queue, worker lifecycle, async offloading, scaling |
-
----
-
-## How-To Guides
-
-| File | Description |
-|------|-------------|
-| [guides/advanced-patterns.md](./guides/advanced-patterns.md) | Advanced handler patterns and composition |
-| [guides/common-patterns.md](./guides/common-patterns.md) | Common development patterns |
-| [guides/testing-guide.md](./guides/testing-guide.md) | Unit & integration testing strategies |
-| [guides/deployment.md](./guides/deployment.md) | Kubernetes, Docker, environment configuration |
-| [guides/monitoring.md](./guides/monitoring.md) | Observability, metrics, health checks |
-| [guides/troubleshooting.md](./guides/troubleshooting.md) | Common issues and solutions |
-| [guides/error-handling.md](./guides/error-handling.md) | Error handling patterns and best practices |
-| [guides/rest-api-reference.md](./guides/rest-api-reference.md) | REST API conventions and reference |
-| [guides/concurrency-and-async.md](./guides/concurrency-and-async.md) | Concurrency patterns and async usage |
-| [guides/data-modeling-and-schemas.md](./guides/data-modeling-and-schemas.md) | Pydantic models, schemas, validation |
-| [guides/migration-and-upgrades.md](./guides/migration-and-upgrades.md) | Version migration and upgrade procedures |
-| [guides/seeding-guide.md](./guides/seeding-guide.md) | Database seeding and seed data management |
-| [guides/tenant-realm-id-integration.md](./guides/tenant-realm-id-integration.md) | Tenant/realm ID integration guide |
-| [guides/full-documentation-reference.md](./guides/full-documentation-reference.md) | Lifecycle hooks full reference |
+## 6 — Roadmap
+| | |
+|---|---|
+| [6.0-resource-id-scopes.md](./6-roadmap/6.0-resource-id-scopes.md) | Resource ID scopes — planned work |
+| [6.1-iam-implementation.md](./6-roadmap/6.1-iam-implementation.md) | IAM implementation roadmap |
+| [6.2-lifecycle-hooks-integration.md](./6-roadmap/6.2-lifecycle-hooks-integration.md) | Lifecycle hooks integration roadmap |
+| [6.3-mixin-design-roadmap.md](./6-roadmap/6.3-mixin-design-roadmap.md) | Mixin design roadmap |
+| [6.4-pulumi-integration.md](./6-roadmap/6.4-pulumi-integration.md) | Pulumi integration roadmap |
 
 ---
 
-## CI/CD & Versioning
+## What changed in this restructure
 
-| File | Description |
-|------|-------------|
-| [ci-cd/ci-cd-pipelines.md](./ci-cd/ci-cd-pipelines.md) | GitHub Actions workflows, automated versioning, PyPI publishing |
-
----
-
-## Roadmap & Design
-
-| File | Description |
-|------|-------------|
-| [roadmap/mixin-design-roadmap.md](./roadmap/mixin-design-roadmap.md) | Strategic plan for 11 advanced handler mixins (Tiers 1-3) |
-| [roadmap/lifecycle-hooks-integration.md](./roadmap/lifecycle-hooks-integration.md) | Lifecycle hooks integration design |
-| [roadmap/iam-implementation.md](./roadmap/iam-implementation.md) | IAM module: Keycloak wrapper, tokens, S2S auth, multi-tenant (#1–#6) |
-| [roadmap/resource-id-scopes.md](./roadmap/resource-id-scopes.md) | UniquenessScope fixes and new scopes: SUBSCRIPTION_ONLY, PARENT_RESOURCE (#7–#10) |
-| [roadmap/pulumi-integration.md](./roadmap/pulumi-integration.md) | Pulumi dual-target components and standalone package (#11–#12) |
-
----
-
-## External Resources
-
-- **[../README.md](../README.md)** — Project overview and quick start
-- **[../examples/](../examples/README.md)** — Working code examples
-- **[../.github/PYPI_SETUP.md](../.github/PYPI_SETUP.md)** — PyPI publishing setup
-- **[archive/README.md](./archive/README.md)** — Legacy docs and consolidation history
-
----
-
-**Last Updated**: April 20, 2026 · **SDK Version**: 1.x
+- Flattened `getting-started/`, `architecture/`, `features/`, `guides/`, `ci-cd/`, `roadmap/` into numbered files directly under `docs/`.
+- Removed `11-WORKER_ROLES.md` (root) — a near-duplicate of `features/worker-roles.md`, now `3.5-worker-roles.md`.
+- Removed `10-GUIDES/12-TESTING_GUIDE.md` — a stray pre-migration leftover, near-duplicate of `4.6-testing-guide.md`.
+- Removed `guides/INDEX.md` — a stale index referencing old numbered filenames (`09-QUICK_START.md`, `01-GETTING_STARTED.md`, ...) from a prior, never-finished renumbering. This file replaces it.
+- `guides/README.md` was not actually a guides index — it was a lifecycle-hooks overview doc that had been dropped into the index's filename slot. Renamed to `4.14-lifecycle-hooks-overview.md` and given its own entry.
+- `docs/quick-reference.md` (root, `ScopedResourceHandler` cheat-sheet) and `docs/guides/quick-reference.md` (lifecycle-hooks cheat-sheet) are different documents despite the identical filename — kept both, disambiguated as `1.1-quick-reference.md` and `4.15-lifecycle-hooks-quick-reference.md`.
+- `docs/archive/` was left untouched — it's already explicitly "superseded docs, historical reference" and renumbering 39 archived files adds no value.
