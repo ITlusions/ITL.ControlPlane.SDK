@@ -10,15 +10,44 @@ itlc's own CLI stack.
 Scope names are `resource.action` (e.g. "git.push", "packages.read") - a bare resource name is
 shorthand for that resource's `default_action`. Every resource has exactly one action today;
 the shape supports adding more later without a breaking rename.
+
+CONVENTION for adding a new ACTION under an EXISTING resource (e.g. a second `packages.*`
+action): back it with the single-client + optional-client-scope + claim-matched Authorized
+Integration pattern (see `ITL.Forgejo`'s `docs/1-ci-integrations/1.2-security.md`, "Going
+forward: the default pattern for new access within a resource") - give it its own
+`request_scope`/optional client-scope on that resource's *existing* client, not a new Keycloak
+client of its own. That one-client-per-action shape (still used by `ciIntegrations`/the
+`CIIntegration` CRD, deliberately not migrated) is the legacy shape being moved away from within
+a resource.
+
+This does NOT mean sharing one client ACROSS resources (git, packages, controlplane, or a future
+one) just because the mechanism supports it - a genuinely new, unrelated resource still gets its
+own client. Optional client-scopes are requestable by anyone holding the client's secret (no
+consent gate unless `consentRequired` is set), so one shared client means one leaked secret
+exposes every action on it and one rotation affects every consumer of it at once; consolidation
+is bounded to actions within the same resource precisely to keep that blast radius scoped to
+things that were already meant to share a credential and an identity.
+
+Even within one resource, sharing is the DEFAULT, not an absolute rule: a specific action can
+still get its own dedicated client when its risk profile warrants isolating it from sibling
+actions (e.g. a hypothetical `packages.write` next to `packages.read` - splitting it out means a
+compromised read-only credential can't also write). This is a per-action judgment call, weighing
+that action's own shared-secret blast radius against the extra client/CR/secret overhead of
+splitting it out - not an automatic rule or an exception list to maintain.
 """
 
-from typing import Dict, TypedDict
+from typing import Dict, Optional, TypedDict
 
 
-class ScopeAction(TypedDict):
-    """One resource.action pair's Keycloak client_id."""
+class ScopeAction(TypedDict, total=False):
+    """One resource.action pair's Keycloak client_id, and optionally which Keycloak optional
+    client-scope to request at token time (`&scope=<name>`) - unset means "request nothing
+    extra", today's behavior for every action that hasn't been migrated to the
+    single-client/optional-client-scope pattern yet.
+    """
 
     client_id: str
+    request_scope: Optional[str]
 
 
 class ScopeResource(TypedDict):
@@ -44,7 +73,7 @@ RESOURCE_CLIENTS: Dict[str, ScopeResource] = {
     "packages": {
         "default_action": "read",
         "actions": {
-            "read": {"client_id": "forgejo-packages-read"},
+            "read": {"client_id": "forgejo-packages-read", "request_scope": "forgejo-packages-read"},
         },
     },
 }
