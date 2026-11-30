@@ -74,31 +74,16 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
 
-      - run: python -m pip install --upgrade twine
-
-      - name: Publish to Forgejo package registry
-        env:
-          TWINE_REPOSITORY_URL: ${{ env.FORGEJO_PYPI_URL }}
-          # Forgejo's package API uses plain basic auth (username + a personal access token
-          # with package:write scope), not PyPI.org-style OIDC trusted publishing - these two
-          # secrets must be added to this repo (Settings -> Secrets and variables -> Actions)
-          # before this job can succeed.
-          TWINE_USERNAME: ${{ secrets.FORGEJO_PACKAGE_USERNAME }}
-          TWINE_PASSWORD: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
-        # continue-on-error so a failure here (independent of this pilot - this step just
-        # failed live with 401 Unauthorized, apparently a stale/expired PAT) doesn't block the
-        # github-oidc step below from actually running in this same job.
-        continue-on-error: true
-        run: twine upload dist/* --verbose
-
       - name: Publish to Forgejo via github-oidc
-        # Pilot: runs alongside the secret-based twine upload above, not replacing it, until
-        # proven by a real tagged run. See .github/scripts/forgejo_github_oidc_upload.py.
+        # No stored secret at all - Forgejo trusts GitHub Actions' own ambient OIDC token
+        # directly via itl-controlplane-sdk-ci's github-oidc Authorized Integration
+        # (ITL.Forgejo@0f95d77). Replaces the old twine/FORGEJO_PACKAGE_USERNAME+TOKEN upload -
+        # live-proven end to end (real tagged dispatch, HTTP 201 on both dist files) before this
+        # removal; the old secrets are no longer referenced anywhere in this workflow.
         env:
           # Base instance URL, NOT env.FORGEJO_PYPI_URL - the script builds
           # {FORGEJO_URL}/api/packages/{FORGEJO_ORG}/pypi itself (same shape as
-          # forgejo_oidc_upload.py), so passing the already-full pypi path here double-appends
-          # it - confirmed live as the exact cause of this step's "404 page not found" failure.
+          # forgejo_oidc_upload.py).
           FORGEJO_URL: https://git.itlusions.com
           FORGEJO_ORG: ITlusions
           # itl-controlplane-sdk-ci CIIntegration's .status.audience in the forgejo namespace -
@@ -106,10 +91,22 @@ jobs:
           FORGEJO_OIDC_AUDIENCE: "u:9:c24943db-5ccd-4a02-9dae-c04f1a2777ac"
         run: python .github/scripts/forgejo_github_oidc_upload.py
 
+      - name: Get a Forgejo OIDC token for the install verification below
+        id: forgejo_oidc_token
+        env:
+          FORGEJO_OIDC_AUDIENCE: "u:9:c24943db-5ccd-4a02-9dae-c04f1a2777ac"
+        run: |
+          TOKEN=$(python .github/scripts/fetch_github_oidc_token.py)
+          echo "::add-mask::$TOKEN"
+          echo "token=$TOKEN" >> "$GITHUB_OUTPUT"
+
       - name: Verify it installs from Forgejo
         env:
-          FORGEJO_PACKAGE_USERNAME: ${{ secrets.FORGEJO_PACKAGE_USERNAME }}
-          FORGEJO_PACKAGE_TOKEN: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
+          # Forgejo's package *download* endpoint accepts the same OIDC-derived token as a
+          # Basic-auth password with any username (confirmed live this session) - a different
+          # auth shape than the upload endpoint's Bearer-only requirement. No stored secret
+          # needed here either.
+          FORGEJO_OIDC_TOKEN: ${{ steps.forgejo_oidc_token.outputs.token }}
         run: |
           python -m venv verify-env
           # Forgejo's package index requires auth even just to browse it (private org) -
@@ -136,7 +133,7 @@ jobs:
           # public PyPI - so which index pip checks first no longer matters for this name.
           RELEASE_VERSION="${GITHUB_REF_NAME#v}"
           verify-env/bin/pip install \
-            --index-url "https://${FORGEJO_PACKAGE_USERNAME}:${FORGEJO_PACKAGE_TOKEN}@git.itlusions.com/api/packages/ITlusions/pypi/simple/" \
+            --index-url "https://oidc:${FORGEJO_OIDC_TOKEN}@git.itlusions.com/api/packages/ITlusions/pypi/simple/" \
             --extra-index-url https://pypi.org/simple/ \
             "${{ env.PACKAGE_NAME }}==${RELEASE_VERSION}"
           verify-env/bin/python -c "import itl_controlplane_sdk; print('installed from Forgejo OK')"
