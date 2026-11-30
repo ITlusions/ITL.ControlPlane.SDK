@@ -56,6 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     environment: production
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - uses: actions/download-artifact@v8
         with:
@@ -78,6 +81,17 @@ jobs:
           TWINE_USERNAME: ${{ secrets.FORGEJO_PACKAGE_USERNAME }}
           TWINE_PASSWORD: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
         run: twine upload dist/* --verbose
+
+      - name: Publish to Forgejo via github-oidc
+        # Pilot: runs alongside the secret-based twine upload above, not replacing it, until
+        # proven by a real tagged run. See .github/scripts/forgejo_github_oidc_upload.py.
+        env:
+          FORGEJO_URL: ${{ env.FORGEJO_PYPI_URL }}
+          FORGEJO_ORG: ITlusions
+          # itl-controlplane-sdk-ci CIIntegration's .status.audience in the forgejo namespace -
+          # not a secret, just identifies which Authorized Integration a token is meant for.
+          FORGEJO_OIDC_AUDIENCE: "u:9:c24943db-5ccd-4a02-9dae-c04f1a2777ac"
+        run: python .github/scripts/forgejo_github_oidc_upload.py
 
       - name: Verify it installs from Forgejo
         env:
