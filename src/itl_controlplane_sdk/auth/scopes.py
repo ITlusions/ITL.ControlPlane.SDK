@@ -51,20 +51,35 @@ class ScopeAction(TypedDict, total=False):
 
 
 class ScopeResource(TypedDict):
-    """One resource's default action name and its available actions."""
+    """One resource's default action name and its available actions.
 
+    resource_id: a stable UUID for the resource itself, independent of its human-readable name
+    - mirrors Azure DevOps' own fixed app ID (499b84ac-...) in Entra ID, which `az account
+    get-access-token --resource <id>` targets instead of a name. Set once, generated with
+    `uuid.uuid4()`, never regenerated - the whole point is that it survives a future rename of
+    the resource (e.g. if "packages" were ever renamed) the way the human-readable key here
+    would not. Also written as a `resource-id` custom attribute on each of the resource's
+    Keycloak client(s) (same direct-Admin-REST-API pattern as the existing `source-creator`
+    attribute, since the KeycloakOIDCClient CRD has no `attributes` field) - see
+    `ITL.K8s`'s `docs/3-authentication/3.5-keycloak-governance-model.md` for where these are
+    catalogued and why.
+    """
+
+    resource_id: str
     default_action: str
     actions: Dict[str, ScopeAction]
 
 
 RESOURCE_CLIENTS: Dict[str, ScopeResource] = {
     "controlplane": {
+        "resource_id": "da8e0c31-2ffe-4ddb-9fb7-b6f44f6b4c80",
         "default_action": "admin",
         "actions": {
             "admin": {"client_id": "itl-cli"},
         },
     },
     "git": {
+        "resource_id": "b9950286-9655-4e03-8e0a-1148868f5ed8",
         "default_action": "push",
         "actions": {
             "push": {"client_id": "forgejo"},
@@ -76,6 +91,7 @@ RESOURCE_CLIENTS: Dict[str, ScopeResource] = {
         },
     },
     "packages": {
+        "resource_id": "a1e69f03-b485-477f-9134-34abb358f427",
         "default_action": "read",
         "actions": {
             "read": {"client_id": "forgejo-packages-read", "request_scope": "forgejo-packages-read"},
@@ -106,3 +122,25 @@ def resolve_client_id(name: str) -> str:
         raise KeyError(f"Unknown resource '{name}'. Choices: {', '.join(RESOURCE_CLIENTS)}")
     resource = RESOURCE_CLIENTS[name]
     return resource["actions"][resource["default_action"]]["client_id"]
+
+
+def resolve_resource_name(identifier: str) -> str:
+    """Resolve a resource's stable UUID (`resource_id`) OR its human-readable name - bare
+    (e.g. "packages") or dotted with an action (e.g. "packages.write") - to the full
+    `resource.action` (or bare resource, if no action was given/resolvable) name to pass on to
+    `resolve_scope()`. The az-cli-style "either an ID or a name both work" convenience `az
+    account get-access-token --resource <id-or-name>` offers. Raises KeyError on no match.
+
+    A UUID identifies the RESOURCE only (actions have no separate UUID of their own), so
+    resolving one returns the bare resource name - resolve_scope()'s own default_action
+    fallback applies from there, same as calling `--scope packages` without a dot already
+    does. A name is returned unchanged if it already names a known resource (dotted or bare) -
+    this function's only job for a name is validating it, not rewriting it.
+    """
+    resource_part = identifier.partition(".")[0]
+    for name, resource in RESOURCE_CLIENTS.items():
+        if resource["resource_id"] == identifier:
+            return name
+        if name == resource_part:
+            return identifier
+    raise KeyError(f"Unknown resource '{identifier}' (tried as both a resource_id and a name). Choices: {', '.join(RESOURCE_CLIENTS)}")
