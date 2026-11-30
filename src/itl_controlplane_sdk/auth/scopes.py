@@ -68,12 +68,21 @@ RESOURCE_CLIENTS: Dict[str, ScopeResource] = {
         "default_action": "push",
         "actions": {
             "push": {"client_id": "forgejo"},
+            # Shares the "push" action's client deliberately - read access is lower-risk than
+            # write, so this doesn't warrant the same isolation packages.read/write gets below.
+            # See docs/1-ci-integrations/1.2-security.md's "Going forward" note on this being a
+            # per-action judgment call, not an automatic split.
+            "pull": {"client_id": "forgejo", "request_scope": "forgejo-git-pull"},
         },
     },
     "packages": {
         "default_action": "read",
         "actions": {
             "read": {"client_id": "forgejo-packages-read", "request_scope": "forgejo-packages-read"},
+            # Deliberately its OWN client, not sharing packages.read's - a compromised
+            # read-only credential shouldn't also grant write, per the same "Going forward"
+            # note's default-not-absolute rule (the exact example it gives).
+            "write": {"client_id": "forgejo-packages-write", "request_scope": "forgejo-packages-write"},
         },
     },
 }
