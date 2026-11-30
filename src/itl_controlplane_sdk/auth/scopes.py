@@ -144,3 +144,35 @@ def resolve_resource_name(identifier: str) -> str:
         if name == resource_part:
             return identifier
     raise KeyError(f"Unknown resource '{identifier}' (tried as both a resource_id and a name). Choices: {', '.join(RESOURCE_CLIENTS)}")
+
+
+class ResourceInfo(TypedDict):
+    """One row of `list_resources()`'s output - a resource's name, stable ID, default action,
+    and every action it has."""
+
+    name: str
+    resource_id: str
+    default_action: str
+    actions: list
+
+
+def list_resources() -> list:
+    """Every resource with its stable `resource_id` and available actions - the az-cli-style
+    enumeration companion to `resolve_resource_name()`'s single-item lookup (there is no single
+    `az` equivalent command for this specifically, since Entra ID app IDs are usually already
+    known/documented per-service; this exists because itlc's own resources are catalogued here,
+    not in a directory a caller can browse another way).
+
+    Returns a list of `ResourceInfo` dicts, in `RESOURCE_CLIENTS`' own definition order - stable
+    across calls (plain dict iteration order, Python 3.7+ guarantee), not sorted, so a caller
+    wanting a specific order sorts it themselves.
+    """
+    return [
+        ResourceInfo(
+            name=name,
+            resource_id=resource["resource_id"],
+            default_action=resource["default_action"],
+            actions=list(resource["actions"]),
+        )
+        for name, resource in RESOURCE_CLIENTS.items()
+    ]
