@@ -95,7 +95,11 @@ jobs:
         # Pilot: runs alongside the secret-based twine upload above, not replacing it, until
         # proven by a real tagged run. See .github/scripts/forgejo_github_oidc_upload.py.
         env:
-          FORGEJO_URL: ${{ env.FORGEJO_PYPI_URL }}
+          # Base instance URL, NOT env.FORGEJO_PYPI_URL - the script builds
+          # {FORGEJO_URL}/api/packages/{FORGEJO_ORG}/pypi itself (same shape as
+          # forgejo_oidc_upload.py), so passing the already-full pypi path here double-appends
+          # it - confirmed live as the exact cause of this step's "404 page not found" failure.
+          FORGEJO_URL: https://git.itlusions.com
           FORGEJO_ORG: ITlusions
           # itl-controlplane-sdk-ci CIIntegration's .status.audience in the forgejo namespace -
           # not a secret, just identifies which Authorized Integration a token is meant for.
