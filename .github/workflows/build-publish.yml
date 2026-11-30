@@ -60,6 +60,11 @@ jobs:
       id-token: write
       contents: read
     steps:
+      - uses: actions/checkout@v7
+        # Needed for forgejo_github_oidc_upload.py below - this job never checked out the repo
+        # before (only downloaded the dist/ artifact), since the old twine-only path needed no
+        # script of its own.
+
       - uses: actions/download-artifact@v8
         with:
           name: dist
