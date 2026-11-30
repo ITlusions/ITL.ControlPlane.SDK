@@ -80,6 +80,10 @@ jobs:
           # before this job can succeed.
           TWINE_USERNAME: ${{ secrets.FORGEJO_PACKAGE_USERNAME }}
           TWINE_PASSWORD: ${{ secrets.FORGEJO_PACKAGE_TOKEN }}
+        # continue-on-error so a failure here (independent of this pilot - this step just
+        # failed live with 401 Unauthorized, apparently a stale/expired PAT) doesn't block the
+        # github-oidc step below from actually running in this same job.
+        continue-on-error: true
         run: twine upload dist/* --verbose
 
       - name: Publish to Forgejo via github-oidc
