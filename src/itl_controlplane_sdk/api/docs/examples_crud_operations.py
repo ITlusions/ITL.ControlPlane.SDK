@@ -9,7 +9,7 @@ Resource Type: virtualNetworks (ITL.Network namespace)
 
 import logging
 from fastapi import FastAPI, HTTPException, Request
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 from datetime import datetime
 import uuid
@@ -53,8 +53,7 @@ class VirtualNetworkResponse(BaseModel):
     tags: dict = Field(default_factory=dict)
     resource_guid: str = Field(..., description="Unique resource GUID")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "id": "/subscriptions/sub-001/resourceGroups/my-rg/providers/ITL.Network/virtualNetworks/vnet-1",
                 "name": "vnet-1",
@@ -69,7 +68,7 @@ class VirtualNetworkResponse(BaseModel):
                 "tags": {"environment": "production"},
                 "resource_guid": "550e8400-e29b-41d4-a716-446655440000"
             }
-        }
+        })
 
 
 class PaginatedVirtualNetworkList(BaseModel):

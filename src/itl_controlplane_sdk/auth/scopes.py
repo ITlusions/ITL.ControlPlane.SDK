@@ -1,11 +1,12 @@
 """Class-based registry of which Keycloak client backs each itlc login resource/action.
 
-Pure data + no CLI dependencies (click, the device/browser interactive-auth flow, local
-token-cache/context files) - those stay in `itlc` itself (`src/itlc/login_scopes.py`, which
-subclasses `Action` to add its own CLI-specific fields on top of this module's `Action`/
-`Resource`/`ResourceRegistry`). This is what lets something other than `itlc` (a future web
-dashboard, a standalone script, code in another language) look up "which Keycloak client
-serves packages-read access" without pulling in itlc's own CLI stack.
+Pure data + no CLI dependencies. Login, token and session handling live in `auth.session` and
+`auth.client`; the CLI in `itlc` (`src/itlc/login_scopes.py`) only wires commands to them,
+composing this module's own `Action`/`Resource`/`ResourceRegistry` with its own CLI-specific
+fields (a per-scope context file path, a human-readable description) rather than redefining
+them. This is what lets something other than `itlc` (a future web dashboard, a standalone
+script, code in another language) look up "which Keycloak client serves packages-read access"
+without pulling in itlc's own CLI stack.
 
 Scope names are `resource.action` (e.g. "git.push", "packages.read") - a bare resource name is
 shorthand for that resource's `default_action`.
@@ -173,6 +174,12 @@ REGISTRY = ResourceRegistry(
                 # judgment call, not an automatic split.
                 "pull": Action(name="pull", client_id="forgejo", request_scope="forgejo-git-pull"),
             },
+        ),
+        "kubernetes": Resource(
+            name="kubernetes",
+            resource_id="d0de4e96-45dc-4573-b410-18bf863edeff",
+            default_action="access",
+            actions={"access": Action(name="access", client_id="kubernetes-oidc")},
         ),
         "packages": Resource(
             name="packages",

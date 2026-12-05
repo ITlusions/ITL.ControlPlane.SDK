@@ -6,7 +6,7 @@ Defines specifications and configurations for identity realms.
 
 from typing import Optional, Dict, List
 from datetime import datetime
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class RealmConfig(BaseModel):
@@ -34,9 +34,7 @@ class RealmConfig(BaseModel):
     # Custom attributes
     attributes: Optional[Dict[str, str]] = Field(default_factory=dict)
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "name": "acme-corp",
                 "display_name": "ACME Production Realm",
@@ -46,7 +44,7 @@ class RealmConfig(BaseModel):
                 "otp_policy": "default",
                 "tenant_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
             }
-        }
+        })
 
 
 class RealmSpec(BaseModel):
@@ -72,9 +70,7 @@ class RealmResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "id": "/providers/ITL.Core/tenants/acme-corp/realms/acme-corp",
                 "realm_id": "123e4567-e89b-12d3-a456-426614174000",
@@ -86,7 +82,7 @@ class RealmResponse(BaseModel):
                 "created_at": "2026-02-14T14:30:05Z",
                 "updated_at": "2026-02-14T14:30:05Z"
             }
-        }
+        })
 
 
 class LinkTenantToRealmRequest(BaseModel):
@@ -95,11 +91,9 @@ class LinkTenantToRealmRequest(BaseModel):
     tenant_id: str = Field(..., description="Tenant ID (GUID) to link to this realm")
     is_primary: bool = Field(default=True, description="Is this the primary realm for the tenant?")
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "tenant_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
                 "is_primary": True
             }
-        }
+        })

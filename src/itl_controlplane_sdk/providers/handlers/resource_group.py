@@ -9,7 +9,7 @@ Handles resource group creation, retrieval, and deletion with:
 """
 import logging
 from typing import Dict, Any, Optional
-from pydantic import BaseModel, validator, Field
+from pydantic import BaseModel, field_validator, Field
 from itl_controlplane_sdk.providers.handlers.scoped import ScopedResourceHandler, UniquenessScope
 from itl_controlplane_sdk.providers.handlers.advanced import (
     TimestampedResourceHandler,
@@ -28,12 +28,14 @@ class ResourceGroupSchema(BaseModel):
     location: str = Field(..., description="Azure region (e.g., eastus, westeurope)")
     tags: Optional[Dict[str, str]] = Field(default_factory=dict, description="Resource tags")
     
-    @validator('location')
+    @field_validator('location')
+    @classmethod
     def validate_location(cls, v):
         """Validate Azure location format using dynamic LocationsHandler."""
         return LocationsHandler.validate_location(v)
-    
-    @validator('tags')
+
+    @field_validator('tags')
+    @classmethod
     def validate_tags(cls, v):
         """Validate tags format."""
         if v is None:

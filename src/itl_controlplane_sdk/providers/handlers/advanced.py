@@ -311,14 +311,15 @@ class ValidatedResourceHandler:
             SCHEMA_CLASS = MySchema
     
     Example:
-        from pydantic import BaseModel, validator
-        
+        from pydantic import BaseModel, field_validator
+
         class VMSchema(BaseModel):
             vm_name: str
             size: str
             os_type: str
-            
-            @validator('vm_name')
+
+            @field_validator('vm_name')
+            @classmethod
             def validate_name(cls, v):
                 if not v or len(v) < 3:
                     raise ValueError('VM name must be at least 3 chars')

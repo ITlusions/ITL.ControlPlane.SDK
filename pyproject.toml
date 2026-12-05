@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "itl-controlplane-sdk"
-version = "1.0.16"
+version = "1.1.0"
 description = "ITL ControlPlane SDK - Core framework for resource management"
 authors = [
     {name = "ITL Team"}
@@ -24,6 +24,21 @@ dependencies = [
 identity = [
     # email-validator is needed by Pydantic's EmailStr used in TenantSpec
     "email-validator>=2.0.0",
+]
+# OIDC login sessions in the system keyring, and ID-token verification
+auth = [
+    "keyring>=25",
+    "PyJWT>=2.8",
+    "Authlib>=1.3",
+    "cryptography>=42",
+    "filelock>=3.13",
+    "requests>=2.31",
+]
+# Dependencies of the command-plugin support (signing, binaries, test helpers)
+plugins = [
+    "cryptography>=42",
+    "PyYAML>=6,<7",
+    "requests>=2.31",
 ]
 fastapi = [
     "fastapi>=0.104.0",
@@ -119,6 +134,13 @@ itl-arm-deploy = "itl_controlplane_sdk.pulumi.arm_deployment:_main"
 itl-arm-convert = "itl_controlplane_sdk.pulumi.arm_converter:_main"
 itl-seed = "itl_controlplane_sdk.cli.seed:cli"
 
+# pip's own keyring integration discovers this automatically once itl-controlplane-sdk[auth] is
+# installed - no separate plugin install needed. Formerly registered by the standalone
+# `itlc-packages-auth` itlc plugin (now removed); same entry-point name ("itlc-packages") kept
+# so nothing downstream breaks. See src/itl_controlplane_sdk/auth/packages_keyring.py.
+[project.entry-points."keyring.backends"]
+itlc-packages = "itl_controlplane_sdk.auth.packages_keyring:ItlcPackagesKeyring"
+
 [tool.black]
 line-length = 100
 target-version = ['py38']
@@ -159,6 +181,7 @@ testpaths = [
     "test_sdk.py"
 ]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.coverage.run]
 source = ["src"]

@@ -1,7 +1,7 @@
 """Extended Location properties model."""
 from typing import List, Optional
 import os
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, ConfigDict
 
 
 class ExtendedLocationProperties(BaseModel):
@@ -39,8 +39,7 @@ class ExtendedLocationProperties(BaseModel):
             v = f"{prefix}{v.lstrip('.')}"
         return v
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "namespace": "ITL.Arc",
                 "kind": "Arc",
@@ -53,4 +52,4 @@ class ExtendedLocationProperties(BaseModel):
                 ],
                 "provisioning_state": "Succeeded"
             }
-        }
+        })

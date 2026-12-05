@@ -1,6 +1,6 @@
 """Tenant properties model."""
 from typing import Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 
 class RealmConfiguration(BaseModel):
@@ -13,9 +13,7 @@ class RealmConfiguration(BaseModel):
     password_policy: Optional[str] = Field(default="default", description="Password policy")
     otp_policy: Optional[str] = Field(default="default", description="OTP/MFA policy")
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "name": "acme-corp",
                 "display_name": "ACME Production Realm",
@@ -23,7 +21,7 @@ class RealmConfiguration(BaseModel):
                 "enabled": True,
                 "password_policy": "default"
             }
-        }
+        })
 
 
 class TenantProperties(BaseModel):

@@ -70,12 +70,12 @@ class AuditEvent(BaseModel):
         subscription_id: Optional subscription ID for scoping
     """
     
+    # Pydantic V2's own JSON mode (model_dump(mode="json")/model_dump_json()) already
+    # serializes datetime as ISO 8601 by default - the json_encoders this used to need here is
+    # deprecated and would have been a no-op anyway, duplicating what V2 already does.
     model_config = ConfigDict(
         frozen=True,  # Immutable
         extra="forbid",
-        json_encoders={
-            datetime: lambda v: v.isoformat() if v else None,
-        },
     )
     
     # Identity

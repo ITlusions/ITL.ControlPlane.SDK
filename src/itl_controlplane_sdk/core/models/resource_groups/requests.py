@@ -1,6 +1,6 @@
 """Resource Group request models."""
 from typing import Dict, Optional
-from pydantic import Field
+from pydantic import Field, ConfigDict
 
 from itl_controlplane_sdk.core.models.base import ResourceRequest
 from itl_controlplane_sdk.core.models.resource_groups.properties import ResourceGroupProperties
@@ -11,8 +11,7 @@ class CreateResourceGroupRequest(ResourceRequest):
     tags: Optional[Dict[str, str]] = Field(None, description="Resource tags")
     properties: Optional[ResourceGroupProperties] = Field(None, description="Resource group properties")
 
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "subscription_id": "sub-12345",
                 "resource_group": "prod-rg",
@@ -23,4 +22,4 @@ class CreateResourceGroupRequest(ResourceRequest):
                 "body": {"managed": True},
                 "tags": {"env": "production"}
             }
-        }
+        })

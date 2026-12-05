@@ -10,7 +10,7 @@ shows how to combine hooks with other mixins (validation, timestamps, scopes).
 
 import logging
 from typing import Any, Dict, Tuple, Type
-from pydantic import BaseModel, validator
+from pydantic import BaseModel, field_validator
 
 from .advanced import (
     ValidatedResourceHandler,
@@ -29,7 +29,8 @@ class ResourceGroupSchema(BaseModel):
     location: str
     tags: Dict[str, str] = {}
     
-    @validator('name')
+    @field_validator('name')
+    @classmethod
     def validate_name(cls, v):
         """Validate RG name follows Azure naming rules."""
         if not v or len(v) < 1 or len(v) > 90:
@@ -37,8 +38,9 @@ class ResourceGroupSchema(BaseModel):
         if not all(c.isalnum() or c in '-_.' for c in v):
             raise ValueError("RG name contains invalid characters")
         return v
-    
-    @validator('location')
+
+    @field_validator('location')
+    @classmethod
     def validate_location(cls, v):
         """Ensure location is specified."""
         if not v:

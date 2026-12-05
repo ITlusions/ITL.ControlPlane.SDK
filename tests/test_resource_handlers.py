@@ -9,7 +9,7 @@ Tests:
 
 import pytest
 from datetime import datetime, timezone
-from pydantic import BaseModel, validator, Field
+from pydantic import BaseModel, field_validator, Field
 
 from itl_controlplane_sdk.providers import (
     TimestampedResourceHandler,
@@ -200,7 +200,8 @@ class SimpleSchema(BaseModel):
     name: str
     count: int = Field(gt=0)
     
-    @validator('name')
+    @field_validator('name')
+    @classmethod
     def name_not_empty(cls, v):
         if len(v) < 2:
             raise ValueError('Name must be at least 2 chars')
@@ -314,13 +315,15 @@ class VMSchema(BaseModel):
     vm_name: str
     size: str
     
-    @validator('vm_name')
+    @field_validator('vm_name')
+    @classmethod
     def validate_name(cls, v):
         if len(v) < 3:
             raise ValueError('VM name too short')
         return v
-    
-    @validator('size')
+
+    @field_validator('size')
+    @classmethod
     def validate_size(cls, v):
         if v not in ('Small', 'Medium', 'Large'):
             raise ValueError('Invalid size')

@@ -2,7 +2,7 @@
 from typing import Optional, List
 from datetime import datetime
 import uuid
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 
 from itl_controlplane_sdk.core.models.extended_locations.properties import ExtendedLocationProperties
 
@@ -22,8 +22,7 @@ class ExtendedLocationResponse(BaseModel):
     created_at: Optional[str] = Field(None, description="Creation timestamp")
     modified_at: Optional[str] = Field(None, description="Last modification timestamp")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "id": "/subscriptions/sub-001/resourceGroups/rg-1/providers/ITL.ExtendedLocation/customLocations/arc-prod",
                 "name": "arc-prod",
@@ -45,7 +44,7 @@ class ExtendedLocationResponse(BaseModel):
                 "created_at": "2026-02-11T10:30:00Z",
                 "modified_at": "2026-02-11T10:30:00Z"
             }
-        }
+        })
 
 
 class PaginatedExtendedLocationList(BaseModel):
@@ -53,8 +52,7 @@ class PaginatedExtendedLocationList(BaseModel):
     value: List[ExtendedLocationResponse] = Field(..., description="Array of extended location resources")
     next_link: Optional[str] = Field(None, description="Link to next page of results")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "value": [
                     {
@@ -75,7 +73,7 @@ class PaginatedExtendedLocationList(BaseModel):
                 ],
                 "next_link": None
             }
-        }
+        })
 
 
 class ExtendedLocationErrorResponse(BaseModel):
@@ -99,12 +97,11 @@ class ExtendedLocationMetadata(BaseModel):
     timestamp: str = Field(..., description="Operation timestamp")
     duration_ms: Optional[int] = Field(None, description="Operation duration in milliseconds")
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "operation_id": "op-123456",
                 "status": "Succeeded",
                 "timestamp": "2026-02-11T10:30:00Z",
                 "duration_ms": 250
             }
-        }
+        })

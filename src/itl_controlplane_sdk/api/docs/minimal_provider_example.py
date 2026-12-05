@@ -9,7 +9,7 @@ Visit: http://localhost:8000/docs for interactive API docs
 """
 
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from typing import Optional, List
 import uuid
 from contextlib import asynccontextmanager
@@ -42,8 +42,7 @@ class Resource(BaseModel):
     tags: dict
     resource_guid: str
     
-    class Config:
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "id": "/subscriptions/sub-1/resourceGroups/rg-1/providers/ITL.Demo/resources/my-resource",
                 "name": "my-resource",
@@ -56,7 +55,7 @@ class Resource(BaseModel):
                 "tags": {"environment": "dev"},
                 "resource_guid": "550e8400-e29b-41d4-a716-446655440000"
             }
-        }
+        })
 
 
 class PaginatedResourceList(BaseModel):

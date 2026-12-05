@@ -1,6 +1,6 @@
 """Realm request models."""
 from typing import Dict, Optional
-from pydantic import Field, BaseModel
+from pydantic import Field, BaseModel, ConfigDict
 
 from itl_controlplane_sdk.core.models.base import ResourceRequest
 from itl_controlplane_sdk.core.models.realm import RealmConfig, LinkTenantToRealmRequest
@@ -26,11 +26,9 @@ class LinkTenantRequest(BaseModel):
     tenant_id: str = Field(..., description="Tenant ID (GUID) to link to this realm")
     is_primary: bool = Field(default=True, description="Mark as primary realm for tenant?")
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "tenant_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479",
                 "is_primary": True
             }
-        }
+        })

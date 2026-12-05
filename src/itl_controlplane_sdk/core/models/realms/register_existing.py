@@ -1,7 +1,7 @@
 """Register existing Keycloak realm with ITL ControlPlane."""
 from datetime import datetime
 from typing import Optional
-from pydantic import Field, BaseModel
+from pydantic import Field, BaseModel, ConfigDict
 
 
 class RegisterExistingRealmRequest(BaseModel):
@@ -36,9 +36,7 @@ class RegisterExistingRealmRequest(BaseModel):
         description="Mark this as the primary realm for the tenant?"
     )
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "realm_name": "acme-corp",
                 "realm_id": "123e4567-e89b-12d3-a456-426614174000",
@@ -47,7 +45,7 @@ class RegisterExistingRealmRequest(BaseModel):
                 "description": "Existing Keycloak realm",
                 "is_primary": True
             }
-        }
+        })
 
 
 class RegisterExistingRealmResponse(BaseModel):
@@ -57,9 +55,7 @@ class RegisterExistingRealmResponse(BaseModel):
     message: str = Field(..., description="Status message")
     realm: Optional[dict] = Field(None, description="Created realm resource details")
     
-    class Config:
-        """Pydantic config."""
-        json_schema_extra = {
+    model_config = ConfigDict(json_schema_extra={
             "example": {
                 "success": True,
                 "message": "Successfully registered existing Keycloak realm",
@@ -72,4 +68,4 @@ class RegisterExistingRealmResponse(BaseModel):
                     "is_primary": True
                 }
             }
-        }
+        })

@@ -305,7 +305,8 @@ class LocationsHandler:
         Validate location and return normalized value. O(1) operation.
         
         Use in Pydantic validators:
-            @validator('location')
+            @field_validator('location')
+            @classmethod
             def validate_location(cls, v):
                 return LocationsHandler.validate_location(v)
         
