@@ -57,11 +57,23 @@ class Action:
     client-scope to request at token time (`&scope=<name>`) - `None` means "request nothing
     extra" (today's behavior for `git.push`/`controlplane.admin`, which haven't been migrated
     to the single-client/optional-client-scope pattern - the legacy, azp-matched shape).
+
+    `resource_indicator`, when set, is the RFC 8707 "resource" value an API/reconciler must
+    send on a Keycloak Token Exchange (RFC 8693) request for this action, to get back a token
+    whose `aud` claim is restricted to that one backend resource server instead of being valid
+    against anything the exchanging client could reach. `None` means this action never needs a
+    token exchanged further downstream - it's consumed directly (e.g. `git.push`'s token goes
+    straight to Forgejo, nothing stands between). This is deliberately a *logical* identifier,
+    not a literal https:// URL - exactly like `client_id` is a logical Keycloak client name,
+    not an environment's actual issuer URL - because the real resource-server registration
+    (which backend, which environment) is Keycloak realm configuration, not something this
+    static, environment-agnostic registry should hardcode.
     """
 
     name: str
     client_id: str
     request_scope: Optional[str] = None
+    resource_indicator: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -121,11 +133,15 @@ class ResourceRegistry:
 
     def resolve(self, identifier: str) -> "tuple[str, str, Action]":
         """Resolve a scope identifier - a bare resource name ("git"), a dotted
-        "resource.action" name ("git.push"), or a resource_id UUID - to
-        (full_dotted_name, resource_name, Action). A UUID identifies the resource only (no
-        separate per-action UUID exists), so it resolves to that resource's default action,
-        the same as the bare-name form already does.
+        "resource.action" name ("git.push"), a resource_id UUID, or that same UUID as an
+        RFC 4122 "urn:uuid:<uuid>" URN - to (full_dotted_name, resource_name, Action). A UUID
+        (bare or URN) identifies the resource only (no separate per-action UUID exists), so it
+        resolves to that resource's default action, the same as the bare-name form already
+        does.
         """
+        if identifier.startswith("urn:uuid:"):
+            identifier = identifier[len("urn:uuid:"):]
+
         try:
             resource = self.resource_by_id(identifier)
             action = resource.action()
@@ -160,6 +176,9 @@ REGISTRY = ResourceRegistry(
             name="controlplane",
             resource_id="da8e0c31-2ffe-4ddb-9fb7-b6f44f6b4c80",
             default_action="admin",
+            # No optional client-scope for itl-cli is defined in the local repos, so login asks for
+            # every default scope of the client. Keycloak change: add optional client-scopes per
+            # capability on itl-cli and set request_scope here (SDK issue #14).
             actions={"admin": Action(name="admin", client_id="itl-cli")},
         ),
         "git": Resource(

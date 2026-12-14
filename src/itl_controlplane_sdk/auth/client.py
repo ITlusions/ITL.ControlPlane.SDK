@@ -23,7 +23,7 @@ def resolve(scope: str):
 
 
 def login(scope: str, keycloak_url: str = DEFAULT_KEYCLOAK_URL, realm: str = DEFAULT_REALM,
-          mode: str = "browser", port: int = 8000) -> dict:
+          mode: str = "browser", port: int = 8765) -> dict:
     """Log in for a scope, replacing any existing session for it. Returns the verified claims."""
     full_name, client_id, _ = resolve(scope)
     if is_logged_in(full_name):
@@ -63,7 +63,10 @@ def token_with_expiry(scope: str, token_type: str = "access") -> tuple[str, floa
 
 
 def access_token(scope: str) -> str | None:
-    """A valid access token for a logged-in scope, refreshed when needed, or None if not logged in."""
+    """A valid access token for a logged-in scope, refreshed when needed, or None if not logged in.
+
+    The SDK does not validate this token locally; the resource server must check its audience and signature.
+    """
     found = token_with_expiry(scope, "access")
     return found[0] if found else None
 

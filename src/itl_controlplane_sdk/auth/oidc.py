@@ -2,6 +2,8 @@
 
 import base64
 import hmac
+import time
+from collections import OrderedDict
 from urllib.parse import urlsplit
 
 import jwt
@@ -13,6 +15,9 @@ from itl_controlplane_sdk.auth.device import wait_for_token
 SIGNING_ALGORITHMS = {'RS256', 'RS384', 'RS512', 'PS256', 'PS384', 'PS512',
                       'ES256', 'ES384', 'ES512'}
 TIMEOUT = 15
+DISCOVERY_TTL = 300
+DISCOVERY_CACHE_SIZE = 16
+_discovery_cache = OrderedDict()  # (issuer, issuer_ca) -> (expires_at, metadata)
 
 
 class SecureJWKClient(jwt.PyJWKClient):
@@ -45,6 +50,25 @@ def require_https(value, label):
 
 
 def discover(issuer, issuer_ca=None):
+    """Discovery metadata for an issuer, cached in memory for DISCOVERY_TTL seconds.
+
+    Only validated results are cached, and every fetch still goes through _fetch_discovery's
+    HTTPS, TLS and issuer checks. The cache is per process and holds at most DISCOVERY_CACHE_SIZE.
+    """
+    key = (issuer, issuer_ca)
+    now = time.monotonic()
+    cached = _discovery_cache.get(key)
+    if cached is not None and cached[0] > now:
+        return cached[1]
+    metadata = _fetch_discovery(issuer, issuer_ca)
+    _discovery_cache[key] = (now + DISCOVERY_TTL, metadata)
+    _discovery_cache.move_to_end(key)
+    while len(_discovery_cache) > DISCOVERY_CACHE_SIZE:
+        _discovery_cache.popitem(last=False)
+    return metadata
+
+
+def _fetch_discovery(issuer, issuer_ca=None):
     require_https(issuer, 'Issuer')
     if urlsplit(issuer).query:
         raise RuntimeError('Issuer must not contain a query')
@@ -94,7 +118,7 @@ def ensure_scope_supported(request_scope, metadata):
 OIDC_ISSUER_REL = 'http://openid.net/specs/connect/1.0/issuer'
 
 
-def webfinger_discover_issuer(identifier, rel=OIDC_ISSUER_REL, issuer_ca=None):
+def webfinger_discover_issuer(identifier, rel=OIDC_ISSUER_REL, issuer_ca=None, allowed_hosts=()):
     """Resolve an OIDC issuer from an account-style identifier (e.g. "alice@example.com") via
     WebFinger (RFC 7033), instead of the caller having to already know/type the exact issuer
     URL. Opt-in only - nothing calls this unless a caller explicitly does, so it changes no
@@ -102,8 +126,8 @@ def webfinger_discover_issuer(identifier, rel=OIDC_ISSUER_REL, issuer_ca=None):
 
     Looks up `https://<domain>/.well-known/webfinger?resource=acct:<identifier>&rel=<rel>` and
     returns the `href` of the link whose `rel` matches. The request always goes to the
-    identifier's own domain (over HTTPS) and the returned issuer must itself be an HTTPS URL -
-    WebFinger never redirects discovery to an unrelated host.
+    identifier's own domain (over HTTPS). The returned issuer must be HTTPS, and its host must be
+    the identifier domain or one of `allowed_hosts`, an explicit allow-list the caller passes.
     """
     try:
         local, domain = identifier.split('@', 1)
@@ -129,9 +153,14 @@ def webfinger_discover_issuer(identifier, rel=OIDC_ISSUER_REL, issuer_ca=None):
             raise ValueError
     except ValueError as error:
         raise RuntimeError('Invalid WebFinger response') from error
+    allowed = {domain.lower(), *(host.lower() for host in allowed_hosts)}
     for link in links:
         if isinstance(link, dict) and link.get('rel') == rel:
-            return require_https(link.get('href'), 'WebFinger issuer')
+            href = require_https(link.get('href'), 'WebFinger issuer')
+            host = (urlsplit(href).hostname or '').lower()
+            if host not in allowed:
+                raise RuntimeError(f'WebFinger issuer host {host!r} is not the identifier domain or an allowed host')
+            return href
     raise RuntimeError(f'WebFinger response has no link for rel={rel!r}')
 
 
@@ -182,7 +211,53 @@ def verify_tokens(tokens, metadata, client_id, issuer_ca=None, nonce=None):
     return claims
 
 
+def revoke_token(metadata, token, client_id, issuer_ca=None):
+    """Revoke a refresh token (RFC 7009) when discovery advertises a revocation endpoint.
+
+    Returns False if the issuer advertises none. Raises RuntimeError if the request fails.
+    """
+    endpoint = metadata.get('revocation_endpoint')
+    if not endpoint:
+        return False
+    require_https(endpoint, 'Revocation endpoint')
+    data = {'token': token, 'token_type_hint': 'refresh_token', 'client_id': client_id}
+    try:
+        response = requests.post(endpoint, data=data, verify=issuer_ca or True,
+                                 timeout=TIMEOUT, allow_redirects=False)
+    except requests.RequestException as error:
+        raise RuntimeError('Token revocation request failed') from error
+    if response.status_code != 200:
+        raise RuntimeError(f'Token revocation failed (HTTP {response.status_code})')
+    return True
+
+
+def access_token_subject(access_token, metadata, issuer_ca=None):
+    """The subject of an access token, asked from the issuer's userinfo endpoint.
+
+    Used after a refresh that returns no ID token. Raises if the issuer offers no userinfo.
+    """
+    endpoint = metadata.get('userinfo_endpoint')
+    if not endpoint:
+        raise RuntimeError('Issuer has no userinfo endpoint; cannot verify the refreshed token')
+    require_https(endpoint, 'Userinfo endpoint')
+    try:
+        response = requests.get(endpoint, headers={'Authorization': f'Bearer {access_token}'},
+                                verify=issuer_ca or True, timeout=TIMEOUT, allow_redirects=False)
+        body = response.json()
+    except (requests.RequestException, ValueError) as error:
+        raise RuntimeError('Userinfo request failed') from error
+    if response.status_code != 200 or not isinstance(body, dict):
+        raise RuntimeError(f'Userinfo request failed (HTTP {response.status_code})')
+    if not isinstance(body.get('sub'), str) or not body['sub']:
+        raise RuntimeError('Userinfo response has no subject')
+    return body['sub']
+
+
 def device_login(metadata, client_id, issuer_ca=None, request_scope='openid profile email'):
+    """Device flow (RFC 8628) has no nonce: there is no browser redirect that a code could be
+    swapped into, and only this client polls the device code. The caller still verifies the ID
+    token's signature, iss, aud, azp, exp and at_hash.
+    """
     endpoint = metadata.get('device_authorization_endpoint')
     if not endpoint:
         raise RuntimeError('Issuer does not advertise device authorization')
