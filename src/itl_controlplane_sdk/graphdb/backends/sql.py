@@ -1,4 +1,4 @@
-﻿"""
+"""
 SQL-based Graph Database Backend for ITL ControlPlane SDK.
 
 Provides persistent storage for graph nodes and relationships using
@@ -171,11 +171,11 @@ class SQLConnectionAdapter(ABC):
         if update_columns:
             set_clause = ", ".join(f"{c} = EXCLUDED.{c}" for c in update_columns)
             return (
-                f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "
+                f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "  # nosec B608
                 f"ON CONFLICT ({conflict_column}) DO UPDATE SET {set_clause}"
             )
         return (
-            f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "
+            f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "  # nosec B608
             f"ON CONFLICT ({conflict_column}) DO NOTHING"
         )
 

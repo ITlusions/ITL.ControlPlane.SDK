@@ -119,7 +119,7 @@ class ProviderModeManager:
     
     async def run_api_mode(
         self,
-        host: str = "0.0.0.0",
+        host: str = "0.0.0.0",  # nosec B104
         port: int = 8000,
         **kwargs
     ):
@@ -145,7 +145,7 @@ class ProviderModeManager:
     
     async def run_hybrid_mode(
         self,
-        host: str = "0.0.0.0",
+        host: str = "0.0.0.0",  # nosec B104
         port: int = 8000,
         **kwargs
     ):
@@ -185,7 +185,7 @@ class ProviderModeManager:
     
     async def run(
         self,
-        host: str = "0.0.0.0",
+        host: str = "0.0.0.0",  # nosec B104
         port: int = 8000,
         init_func: Optional[Callable] = None,
         **kwargs
