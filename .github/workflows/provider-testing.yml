@@ -56,22 +56,26 @@ jobs:
         else
           echo "No specific tests found for ${{ matrix.provider }} provider"
           # Test basic import
-          python -c "
-          import sys
-          sys.path.append('providers/${{ matrix.provider }}')
-          try:
-              if '${{ matrix.provider }}' == 'keycloak':
-                  from provider import KeycloakProvider
-                  provider = KeycloakProvider()
-                  print('✅ Keycloak provider import successful')
-              elif '${{ matrix.provider }}' == 'compute':
-                  from vm_provider import VMProvider
-                  provider = VMProvider()
-                  print('✅ VM provider import successful')
-          except ImportError as e:
-              print(f'❌ Provider import failed: {e}')
-              exit(1)
-          "
+          if [ ! -d "providers/${{ matrix.provider }}" ]; then
+            echo "::warning::providers/${{ matrix.provider }} is not in this repository, import check skipped"
+            exit 0
+          fi
+          python - <<'PY'
+        import sys
+        sys.path.append('providers/${{ matrix.provider }}')
+        try:
+            if '${{ matrix.provider }}' == 'keycloak':
+                from provider import KeycloakProvider
+                provider = KeycloakProvider()
+                print('✅ Keycloak provider import successful')
+            elif '${{ matrix.provider }}' == 'compute':
+                from vm_provider import VMProvider
+                provider = VMProvider()
+                print('✅ VM provider import successful')
+        except ImportError as e:
+            print(f'❌ Provider import failed: {e}')
+            sys.exit(1)
+        PY
         fi
 
   test-containerized-providers:
