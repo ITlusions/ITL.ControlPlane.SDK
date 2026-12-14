@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import logging
 import os
 import re
 import secrets
@@ -24,7 +25,9 @@ from filelock import FileLock
 from itl_controlplane_sdk.auth import oidc as auth
 from itl_controlplane_sdk.auth.scopes import REGISTRY
 
+logger = logging.getLogger(__name__)
 
+# Also keys the keyring entry of default-scope sessions; changing it orphans stored sessions.
 DEFAULT_LOGIN_SCOPE = 'controlplane.admin'
 
 
@@ -123,6 +126,12 @@ def browser_login(metadata, client_id, issuer_ca=None, port=8000, trailing_slash
                    request_scope='openid profile email'):
     verifier = secrets.token_urlsafe(64)
     nonce = secrets.token_urlsafe(32)
+    # Matches itl-cli's actual registered Keycloak redirect URI exactly -
+    # OAuth2 redirect_uri matching is a literal string compare, so host
+
+    # have to match what's configured there, not just resolve to the same
+    # place. trailing_slash is kept as a parameter for callers that register
+    # a different client/URI, but defaults to this one's real shape.
     redirect_uri = f'http://127.0.0.1:{port}' + ('/' if trailing_slash else '')
     oauth = OAuth2Session(client_id, token_endpoint_auth_method='none', redirect_uri=redirect_uri,
                           scope=request_scope, code_challenge_method='S256')
@@ -133,9 +142,6 @@ def browser_login(metadata, client_id, issuer_ca=None, port=8000, trailing_slash
     class CallbackHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             request = urlsplit(self.path)
-            if request.path != '/':
-                self.send_error(404)
-                return
             values = parse_qs(request.query, keep_blank_values=True)
             if values.get('state') != [state]:
                 self.send_error(400, 'Invalid login state')
@@ -152,7 +158,14 @@ def browser_login(metadata, client_id, issuer_ca=None, port=8000, trailing_slash
     with HTTPServer(('127.0.0.1', port), CallbackHandler) as server:
         print(f'Open this URL to sign in: {url}', flush=True)
         webbrowser.open(url)
-        deadline = time.monotonic() + 180
+        # 10 minutes, not 180s - a first-ever login through a broker (GitHub,
+        # Azure) that needs "verify your email to link this account" sends
+        # the user away to check their inbox before the redirect ever comes
+        # back. A short deadline here means the local callback server has
+        # already given up by the time they click that email's link,
+        # surfacing as a broken-looking redirect with nothing listening on
+        # it - confirmed live, not hypothetical.
+        deadline = time.monotonic() + 600
         while not callback:
             remaining = deadline - time.monotonic()
             if remaining <= 0:
@@ -203,11 +216,26 @@ def login(name, issuer, client_id, mode, issuer_ca=None, port=8000, trailing_sla
     return claims
 
 
+def _revoke_refresh_token(name, scope):
+    """Best-effort revocation of the stored refresh token. Never raises and never logs the token."""
+    try:
+        stored = load(name, scope)
+        refresh_token = stored['tokens'].get('refresh_token')
+        if not refresh_token:
+            return
+        metadata = auth.discover(stored['issuer'], stored.get('issuer_ca'))
+        auth.revoke_token(metadata, refresh_token, stored['client_id'], stored.get('issuer_ca'))
+    except Exception as error:
+        logger.warning('Could not revoke the refresh token at the identity provider (%s); '
+                       'the local session is removed anyway', type(error).__name__)
+
+
 def logout(name, scope=DEFAULT_LOGIN_SCOPE):
     require_keyring()
     with session_lock(name, scope):
         if keyring.get_password(service_name(name, scope), name) is None:
             raise RuntimeError(f'No CLI session named {name!r} for scope {scope!r}; log in first')
+        _revoke_refresh_token(name, scope)
         keyring.delete_password(service_name(name, scope), name)
         session_path(name, scope).unlink(missing_ok=True)
 
@@ -219,13 +247,15 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
             raise RuntimeError('The named session no longer matches this Kubernetes context; configure it again')
         metadata = auth.discover(session['issuer'], session.get('issuer_ca'))
         tokens = session['tokens']
-        try:
-            claims = auth.verify_tokens(tokens, metadata, session['client_id'], session.get('issuer_ca'))
-        except RuntimeError as error:
-            if not isinstance(error.__cause__, jwt.ExpiredSignatureError):
-                raise
-            claims = None
-        needs_refresh = session['access_expires_at'] <= time.time() + 30 or claims is None
+        claims = None
+        if tokens.get('id_token'):
+            try:
+                claims = auth.verify_tokens(tokens, metadata, session['client_id'], session.get('issuer_ca'))
+            except RuntimeError as error:
+                if not isinstance(error.__cause__, jwt.ExpiredSignatureError):
+                    raise
+        has_id_token = bool(tokens.get('id_token'))
+        needs_refresh = session['access_expires_at'] <= time.time() + 30 or (has_id_token and claims is None)
         if needs_refresh:
             refresh_token = tokens.get('refresh_token')
             if not refresh_token:
@@ -238,7 +268,13 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
                 raise RuntimeError('Refresh response does not contain a valid access token')
             updated = dict(tokens)
             updated.update(refreshed)
-            new_claims = auth.verify_tokens(updated, metadata, session['client_id'], session.get('issuer_ca'))
+            if refreshed.get('id_token'):
+                new_claims = auth.verify_tokens(updated, metadata, session['client_id'], session.get('issuer_ca'))
+            else:
+                # No new ID token: drop the expired one and check the access token's subject instead.
+                updated.pop('id_token', None)
+                new_claims = {'sub': auth.access_token_subject(updated['access_token'], metadata,
+                                                               session.get('issuer_ca'))}
             if new_claims['sub'] != session['subject']:
                 raise RuntimeError('Refreshed token subject does not match the session')
             try:
@@ -251,14 +287,26 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
             session['access_expires_at'] = time.time() + expires_in
             store(name, session, scope)
             claims = new_claims
+        if claims is None:
+            # Access token still valid and no ID token stored: its subject was checked at refresh.
+            claims = {'sub': session['subject']}
         if claims['sub'] != session['subject']:
             raise RuntimeError('ID token subject does not match the session')
         return session, claims
 
 
-def get_token(name, token_type='id', session_id=None, scope=DEFAULT_LOGIN_SCOPE):
+def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SCOPE):
+    """The access token by default. Use token_type='id' only for the Kubernetes OIDC path,
+    since an ID token's audience is the client, not an API.
+    The SDK does not validate the access token locally: the resource server must check its
+    audience and signature.
+    """
+    if token_type not in ('access', 'id'):
+        raise ValueError("token_type must be 'access' or 'id'")
     session, claims = _verified_session(name, session_id, scope)
     if token_type == 'id':
+        if not session['tokens'].get('id_token'):
+            raise RuntimeError('Session has no ID token; log in again')
         return session['tokens']['id_token'], claims['exp']
     return session['tokens']['access_token'], session['access_expires_at']
 
