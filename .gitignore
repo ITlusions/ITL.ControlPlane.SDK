@@ -295,3 +295,6 @@ config.local.*
 # Unsorted/draft documentation and analysis
 docs/999-UNSORTED/
 ignore/
+# local secret files, never commit
+azure-secret.txt
+github-secret.txt
