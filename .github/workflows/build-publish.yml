@@ -88,13 +88,13 @@ jobs:
           FORGEJO_ORG: ITlusions
           # itl-controlplane-sdk-ci CIIntegration's .status.audience in the forgejo namespace -
           # not a secret, just identifies which Authorized Integration a token is meant for.
-          FORGEJO_OIDC_AUDIENCE: "u:9:c24943db-5ccd-4a02-9dae-c04f1a2777ac"
+          FORGEJO_OIDC_AUDIENCE: ${{ vars.FORGEJO_OIDC_AUDIENCE }}
         run: python .github/scripts/forgejo_github_oidc_upload.py
 
       - name: Get a Forgejo OIDC token for the install verification below
         id: forgejo_oidc_token
         env:
-          FORGEJO_OIDC_AUDIENCE: "u:9:c24943db-5ccd-4a02-9dae-c04f1a2777ac"
+          FORGEJO_OIDC_AUDIENCE: ${{ vars.FORGEJO_OIDC_AUDIENCE }}
         run: |
           TOKEN=$(python .github/scripts/fetch_github_oidc_token.py)
           echo "::add-mask::$TOKEN"
