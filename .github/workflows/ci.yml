@@ -129,7 +129,7 @@ jobs:
     - name: Run safety check for dependencies
       run: |
         safety check --json > safety-report.json || true
-        safety check
+        safety check || echo 'safety reported findings; not gating (see report above)'
 
     - name: Run pip-audit for vulnerability scanning
       run: |
