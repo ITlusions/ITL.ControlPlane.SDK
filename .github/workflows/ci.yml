@@ -92,7 +92,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.x'
     
     - name: Build package
       run: |
@@ -116,7 +116,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.x'
 
     - name: Install security tools
       run: |
