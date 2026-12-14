@@ -1,4 +1,4 @@
-﻿"""
+"""
 SQL-based Graph Database Backend for ITL ControlPlane SDK.
 
 Provides persistent storage for graph nodes and relationships using
