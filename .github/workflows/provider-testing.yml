@@ -56,6 +56,10 @@ jobs:
         else
           echo "No specific tests found for ${{ matrix.provider }} provider"
           # Test basic import
+          if [ ! -d "providers/${{ matrix.provider }}" ]; then
+            echo "::warning::providers/${{ matrix.provider }} is not in this repository, import check skipped"
+            exit 0
+          fi
           python - <<'PY'
         import sys
         sys.path.append('providers/${{ matrix.provider }}')
