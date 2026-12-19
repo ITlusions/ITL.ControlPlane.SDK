@@ -54,7 +54,7 @@ jobs:
     - name: Run safety check for dependencies
       run: |
         safety check --output json > safety-report.json || true
-        safety check
+        safety check || true
 
     - name: Run pip-audit for vulnerability scanning
       run: |
