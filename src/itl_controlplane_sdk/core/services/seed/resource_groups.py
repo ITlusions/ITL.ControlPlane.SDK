@@ -1,4 +1,4 @@
-﻿"""
+"""
 Resource Groups seeding module.
 
 Creates default resource groups for each ITLusions subscription.
@@ -250,11 +250,11 @@ async def seed_default_resource_groups(
                 if "subscription_id" in str(e):
                     logger.error(
                         f"❌ Foreign key constraint violation for RG '{rg_name}' in subscription '{sub_name}'. "
-                        f"Subscription FK='{subscription_id_fk}' does not exist in subscriptions table. "
+                        f"Subscription FK='{subscription_uuid}' does not exist in subscriptions table. "
                         f"Details: {str(e)}"
                     )
                     raise RuntimeError(
-                        f"FK constraint: subscription_id '{subscription_id_fk}' not found. "
+                        f"FK constraint: subscription_id '{subscription_uuid}' not found. "
                         f"Ensure subscriptions are seeded correctly."
                     ) from e
                 else:
