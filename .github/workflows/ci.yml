@@ -69,8 +69,7 @@ jobs:
     - name: Test import and basic functionality
       run: |
         python -c "
-        from itl_controlplane_sdk import ResourceProviderRegistry, ResourceProvider
-        from itl_controlplane_sdk.models import ResourceRequest, ProvisioningState
+        from itl_controlplane_sdk import ResourceProviderRegistry, ResourceProvider, ResourceRequest, ProvisioningState
         print('All imports successful')
         
         # Test basic functionality
