@@ -23,7 +23,7 @@ def resolve(scope: str):
 
 
 def login(scope: str, keycloak_url: str = DEFAULT_KEYCLOAK_URL, realm: str = DEFAULT_REALM,
-          mode: str = "browser", port: int = 8000) -> dict:
+          mode: str = "browser", port: int | None = None) -> dict:
     """Log in for a scope, replacing any existing session for it. Returns the verified claims."""
     full_name, client_id, _ = resolve(scope)
     if is_logged_in(full_name):
