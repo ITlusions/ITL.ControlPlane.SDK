@@ -128,7 +128,7 @@ async def health_check_server():
     await runner.setup()
     
     health_port = int(os.getenv("HEALTH_CHECK_PORT", "8001"))
-    site = web.TCPSite(runner, "0.0.0.0", health_port)
+    site = web.TCPSite(runner, "0.0.0.0", health_port)  # nosec B104 - server binds all interfaces by design (provider server)
     
     logger.info(f"Health check server starting on port {health_port}")
     await site.start()

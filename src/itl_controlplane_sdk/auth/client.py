@@ -51,7 +51,7 @@ def logout(scope: str) -> bool:
     return True
 
 
-def token_with_expiry(scope: str, token_type: str = "access") -> tuple[str, float] | None:
+def token_with_expiry(scope: str, token_type: str = "access") -> tuple[str, float] | None:  # nosec B107 - false positive: empty or public default, not a credential
     """A (token, expiry_epoch) pair for a logged-in scope, refreshed when needed, or None if not logged in.
 
     token_type is "access" or "id"; kubectl's OIDC authenticator needs the id token.

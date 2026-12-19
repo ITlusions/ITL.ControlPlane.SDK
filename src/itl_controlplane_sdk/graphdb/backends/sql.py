@@ -171,11 +171,11 @@ class SQLConnectionAdapter(ABC):
         if update_columns:
             set_clause = ", ".join(f"{c} = EXCLUDED.{c}" for c in update_columns)
             return (
-                f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "
+                f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "  # nosec B608 - identifiers come from code, values are bound as parameters
                 f"ON CONFLICT ({conflict_column}) DO UPDATE SET {set_clause}"
             )
         return (
-            f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "
+            f"INSERT INTO {table} ({col_list}) VALUES ({placeholders}) "  # nosec B608 - identifiers come from code, values are bound as parameters
             f"ON CONFLICT ({conflict_column}) DO NOTHING"
         )
 
@@ -215,23 +215,28 @@ class SQLiteAdapter(SQLConnectionAdapter):
             self._conn = None
 
     def execute(self, sql: str, params: Sequence = ()) -> Any:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         return self._conn.execute(sql, params)
 
     def executescript(self, sql: str) -> None:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         self._conn.executescript(sql)
 
     def fetchone(self, sql: str, params: Sequence = ()) -> Optional[Tuple]:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         return self._conn.execute(sql, params).fetchone()
 
     def fetchall(self, sql: str, params: Sequence = ()) -> List[Tuple]:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         return self._conn.execute(sql, params).fetchall()
 
     def commit(self) -> None:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         self._conn.commit()
 
 
@@ -248,7 +253,7 @@ class PostgresAdapter(SQLConnectionAdapter):
         pip install itl-controlplane-sdk[graphdb-postgres]
     """
 
-    def __init__(
+    def __init__(  # nosec B107 - false positive: empty or public default, not a credential
         self,
         host: str = "localhost",
         port: int = 5432,
@@ -288,14 +293,16 @@ class PostgresAdapter(SQLConnectionAdapter):
             self._conn = None
 
     def execute(self, sql: str, params: Sequence = ()) -> Any:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         cur = self._conn.cursor()
         cur.execute(sql, params)
         return cur
 
     def executescript(self, sql: str) -> None:
         """PostgreSQL doesn't have executescript — execute statements one by one."""
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         cur = self._conn.cursor()
         # Split on semicolons but skip empty statements
         for stmt in sql.split(";"):
@@ -305,19 +312,22 @@ class PostgresAdapter(SQLConnectionAdapter):
         self._conn.commit()
 
     def fetchone(self, sql: str, params: Sequence = ()) -> Optional[Tuple]:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         cur = self._conn.cursor()
         cur.execute(sql, params)
         return cur.fetchone()
 
     def fetchall(self, sql: str, params: Sequence = ()) -> List[Tuple]:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         cur = self._conn.cursor()
         cur.execute(sql, params)
         return cur.fetchall()
 
     def commit(self) -> None:
-        assert self._conn
+        if not (self._conn):
+            raise RuntimeError('database connection is not open')
         self._conn.commit()
 
 

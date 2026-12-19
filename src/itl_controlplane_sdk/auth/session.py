@@ -184,7 +184,7 @@ def browser_login(metadata, client_id, issuer_ca=None, port=None, trailing_slash
 
     chosen_port, server = _bind_callback_server(CallbackHandler, ports)
     redirect_uri = f'http://{redirect_host}:{chosen_port}{redirect_path}'
-    oauth = OAuth2Session(client_id, token_endpoint_auth_method='none', redirect_uri=redirect_uri,
+    oauth = OAuth2Session(client_id, token_endpoint_auth_method='none', redirect_uri=redirect_uri,  # nosec B106 - false positive: string literal is not a credential
                           scope=request_scope, code_challenge_method='S256')
     url, state = oauth.create_authorization_url(metadata['authorization_endpoint'],
                                                  code_verifier=verifier, nonce=nonce)
@@ -294,7 +294,7 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
             refresh_token = tokens.get('refresh_token')
             if not refresh_token:
                 raise RuntimeError('Session expired and has no refresh token; log in again')
-            oauth = OAuth2Session(session['client_id'], token_endpoint_auth_method='none')
+            oauth = OAuth2Session(session['client_id'], token_endpoint_auth_method='none')  # nosec B106 - false positive: string literal is not a credential
             refreshed = oauth.refresh_token(metadata['token_endpoint'], refresh_token=refresh_token,
                                             verify=session.get('issuer_ca') or True,
                                             allow_redirects=False, timeout=auth.TIMEOUT)
@@ -329,7 +329,7 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
         return session, claims
 
 
-def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SCOPE):
+def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SCOPE):  # nosec B107 - false positive: empty or public default, not a credential
     """The access token by default. Use token_type='id' only for the Kubernetes OIDC path,
     since an ID token's audience is the client, not an API.
     The SDK does not validate the access token locally: the resource server must check its
@@ -338,7 +338,7 @@ def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SC
     if token_type not in ('access', 'id'):
         raise ValueError("token_type must be 'access' or 'id'")
     session, claims = _verified_session(name, session_id, scope)
-    if token_type == 'id':
+    if token_type == 'id':  # nosec B105 - false positive: string literal is not a credential
         if not session['tokens'].get('id_token'):
             raise RuntimeError('Session has no ID token; log in again')
         return session['tokens']['id_token'], claims['exp']

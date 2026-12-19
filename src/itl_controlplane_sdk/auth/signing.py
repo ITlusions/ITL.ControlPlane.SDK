@@ -2,7 +2,7 @@
 
 import base64
 import json
-import subprocess
+import subprocess  # nosec B404 - subprocess module used with fixed commands, no user input
 import tempfile
 from pathlib import Path
 
