@@ -170,6 +170,7 @@ def browser_login(metadata, client_id, issuer_ca=None, port=None, trailing_slash
             if request.path != accepted_path:
                 self.send_error(404)
                 return
+            values = parse_qs(request.query)
             if values.get('state') != [expected['state']]:
                 self.send_error(400, 'Invalid login state')
                 return
