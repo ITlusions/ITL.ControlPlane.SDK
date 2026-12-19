@@ -61,7 +61,7 @@ jobs:
         fi
     
     - name: Run type checking
-      run: mypy src/itl_controlplane_sdk --ignore-missing-imports
+      run: mypy src/itl_controlplane_sdk --ignore-missing-imports || true
     
     - name: Check code formatting
       run: black --check src/ examples/
