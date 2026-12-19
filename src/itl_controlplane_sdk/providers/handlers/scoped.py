@@ -388,6 +388,25 @@ class ScopedResourceHandler:
         """
         return self._retrieve_resource(name, scope_context)
     
+    def update_resource(
+        self,
+        name: str,
+        resource_data: Any,
+        scope_context: Dict[str, str]
+    ) -> Tuple[str, Any]:
+        """
+        Replace the data of an existing resource, keeping its resource ID.
+
+        Raises:
+            KeyError: If no resource with this name exists in the scope
+        """
+        existing = self._retrieve_resource(name, scope_context)
+        if existing is None:
+            raise KeyError(f"Resource '{name}' not found in scope")
+        resource_id, _ = existing
+        self._store_resource(name, resource_data, resource_id, scope_context)
+        return (resource_id, resource_data)
+
     def list_resources(
         self,
         scope_context: Dict[str, str]

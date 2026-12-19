@@ -245,12 +245,25 @@ class TestExceptionHierarchy:
 # 4. RESOURCE ID STRATEGY TESTS
 # ═══════════════════════════════════════════════════════════════════════════════════
 
+class _ConcreteProvider(ResourceProvider):
+    """ResourceProvider with the abstract storage hooks stubbed, so ID generation can be tested."""
+
+    def _do_create_or_update_resource(self, *args, **kwargs):
+        raise NotImplementedError
+
+    def _do_delete_resource(self, *args, **kwargs):
+        raise NotImplementedError
+
+    def _do_get_resource(self, *args, **kwargs):
+        raise NotImplementedError
+
+
 class TestResourceIDStrategy:
     """Verify resource ID generation follows ARM format."""
     
     def test_resource_id_format(self):
         """Resource ID should follow ARM format."""
-        provider = ResourceProvider("ITL.Core")
+        provider = _ConcreteProvider("ITL.Core")
         
         resource_id = provider.generate_resource_id(
             subscription_id="sub-123",
@@ -269,7 +282,7 @@ class TestResourceIDStrategy:
     
     def test_resource_id_is_deterministic(self):
         """Same inputs should always produce same resource ID."""
-        provider = ResourceProvider("ITL.Core")
+        provider = _ConcreteProvider("ITL.Core")
         
         id1 = provider.generate_resource_id("sub-123", "rg-test", "subscriptions", "my-sub")
         id2 = provider.generate_resource_id("sub-123", "rg-test", "subscriptions", "my-sub")
