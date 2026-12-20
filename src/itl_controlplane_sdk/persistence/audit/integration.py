@@ -99,7 +99,7 @@ class AuditedRepository(Generic[T]):
         if is_update and self._track_state and hasattr(existing, "to_dict"):
             try:
                 previous_state = existing.to_dict()
-            except Exception:
+            except Exception:  # nosec B110 - best-effort step; failure must not break the wrapped operation
                 pass
         
         # Execute the actual operation
@@ -110,7 +110,7 @@ class AuditedRepository(Generic[T]):
         if self._track_state and hasattr(result, "to_dict"):
             try:
                 new_state = result.to_dict()
-            except Exception:
+            except Exception:  # nosec B110 - best-effort step; failure must not break the wrapped operation
                 pass
         
         # Build resource ID
@@ -151,7 +151,7 @@ class AuditedRepository(Generic[T]):
                 try:
                     previous_state = existing.to_dict()
                     resource_name = getattr(existing, "name", resource_name)
-                except Exception:
+                except Exception:  # nosec B110 - best-effort step; failure must not break the wrapped operation
                     pass
         
         # Execute deletion
@@ -184,7 +184,7 @@ class AuditedRepository(Generic[T]):
                 if hasattr(existing, "to_dict"):
                     try:
                         previous_state = existing.to_dict()
-                    except Exception:
+                    except Exception:  # nosec B110 - best-effort step; failure must not break the wrapped operation
                         pass
         
         # Execute deletion

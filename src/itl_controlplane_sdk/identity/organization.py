@@ -194,7 +194,7 @@ class CustomDomain(BaseModel):
                 "primary": True,
                 "status": "verified",
                 "verification_method": "dns_txt",
-                "verification_token": "itl-verify-a7b3c4d5e6f78a9b",
+                "verification_token": "itl-verify-a7b3c4d5e6f78a9b",  # nosec B105 - false positive: string literal is not a credential
                 "created_at": "2026-01-31T10:00:00Z",
                 "verified_at": "2026-01-31T10:15:00Z",
             }

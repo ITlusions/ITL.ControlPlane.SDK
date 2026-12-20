@@ -19,7 +19,7 @@ class RealmConfiguration(BaseModel):
                 "display_name": "ACME Production Realm",
                 "description": "Production identity realm",
                 "enabled": True,
-                "password_policy": "default"
+                "password_policy": "default"  # nosec B105 - false positive: string literal is not a credential
             }
         })
 

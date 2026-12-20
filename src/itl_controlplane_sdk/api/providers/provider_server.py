@@ -146,7 +146,7 @@ class BaseProviderServer:
                 if response.status_code == 200:
                     logger.info("✓ API Gateway is available")
                     break
-            except Exception:
+            except Exception:  # nosec B110 - best-effort step; failure must not break the wrapped operation
                 pass
             
             if attempt < max_retries:

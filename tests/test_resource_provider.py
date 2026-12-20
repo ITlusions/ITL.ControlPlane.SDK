@@ -20,7 +20,19 @@ class TestResourceProvider(ResourceProvider):
         super().__init__("TestProvider")
         self.supported_resource_types = ["testresources"]
         self._resources = {}
-    
+
+    # The base class makes these protected hooks abstract. This fake overrides the
+    # public methods below and bypasses the hook pipeline, so the hooks only
+    # delegate to those methods to keep the class instantiable.
+    async def _do_create_or_update_resource(self, request: ResourceRequest, context) -> ResourceResponse:
+        return await self.create_or_update_resource(request)
+
+    async def _do_get_resource(self, request: ResourceRequest, context) -> ResourceResponse:
+        return await self.get_resource(request)
+
+    async def _do_delete_resource(self, request: ResourceRequest, context) -> ResourceResponse:
+        return await self.delete_resource(request)
+
     async def create_or_update_resource(self, request: ResourceRequest) -> ResourceResponse:
         resource_id = f"/subscriptions/{request.subscription_id}/resourceGroups/{request.resource_group}/providers/{request.provider_namespace}/{request.resource_type}/{request.resource_name}"
         
@@ -162,6 +174,5 @@ async def test_resource_not_found():
         body={}
     )
     
-    from itl_controlplane_sdk.models import ResourceNotFoundError
     with pytest.raises(ResourceNotFoundError):
         await provider.get_resource(request)

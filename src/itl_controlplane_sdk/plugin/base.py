@@ -13,7 +13,7 @@ because spot-cli dispatches via argparse, which has no such facility built in.
 
 import logging
 import re
-import subprocess
+import subprocess  # nosec B404 - subprocess module used with fixed commands, no user input
 from abc import ABC, abstractmethod
 
 import click
@@ -33,7 +33,7 @@ class Plugin(ABC):
         if any(not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", command) for command in commands):
             raise ValueError("Native help accepts command names only")
         try:
-            result = subprocess.run(
+            result = subprocess.run(  # nosec B603 - subprocess call with fixed arguments, no user input
                 [binary, *commands, "--help"], capture_output=True, text=True, check=False, timeout=10
             )
         except subprocess.TimeoutExpired as error:

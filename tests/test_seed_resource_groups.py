@@ -7,6 +7,7 @@ Tests validate:
 3. Foreign key constraint handling
 """
 
+import inspect
 import json
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -33,7 +34,11 @@ class MockAsyncSession:
             "params": params
         })
         if self.execute_side_effect:
-            return self.execute_side_effect(query, params)
+            result = self.execute_side_effect(query, params)
+            # Side effects are async functions; await them so callers get the result.
+            if inspect.isawaitable(result):
+                result = await result
+            return result
         return MagicMock()
     
     async def commit(self):
@@ -90,11 +95,11 @@ async def test_seed_resource_groups_name_mismatch():
     mock_result = MagicMock()
     mock_result.fetchall.return_value = [
         # Only return one subscription instead of all five
-        ("itl-prod-westeurope", "subscription:tenant:itl-prod-westeurope", "uuid-prod"),
+        ("itl-prod-westeurope", "uuid-prod", "subscription:tenant:itl-prod-westeurope"),
     ]
     
     async def side_effect(query, params):
-        if "SELECT name, id, subscription_id" in str(query):
+        if "SELECT name, subscription_id, id" in str(query):
             return mock_result
         # For INSERT operations, return successful result
         return MagicMock()
@@ -129,7 +134,7 @@ async def test_seed_resource_groups_fk_constraint_violation():
     # Mock query result: return subscriptions
     mock_result = MagicMock()
     mock_result.fetchall.return_value = [
-        ("itl-prod-westeurope", "invalid-fk-ref", "uuid-prod"),
+        ("itl-prod-westeurope", "uuid-prod", "invalid-fk-ref"),
     ]
     
     insert_called = False
@@ -137,7 +142,7 @@ async def test_seed_resource_groups_fk_constraint_violation():
     async def side_effect(query, params):
         nonlocal insert_called
         
-        if "SELECT name, id, subscription_id" in str(query):
+        if "SELECT name, subscription_id, id" in str(query):
             return mock_result
         elif "SELECT id FROM resource_groups" in str(query):
             # Resource group doesn't exist yet
@@ -147,11 +152,11 @@ async def test_seed_resource_groups_fk_constraint_violation():
         elif "INSERT INTO resource_groups" in str(query):
             insert_called = True
             # Simulate foreign key constraint violation
+            # DBAPIError(statement, params, orig): orig is the third positional argument.
             error = sa_exc.IntegrityError(
                 "INSERT statement with invalid FK",
                 None,
-                None,
-                orig=Exception("FOREIGN KEY constraint failed: subscription_id")
+                Exception("FOREIGN KEY constraint failed: subscription_id"),
             )
             raise error
         return MagicMock()
@@ -188,15 +193,15 @@ async def test_seed_resource_groups_success():
     # Mock query results
     mock_subscriptions = MagicMock()
     mock_subscriptions.fetchall.return_value = [
-        ("itl-prod-westeurope", "subscription:tenant:itl-prod", "uuid-prod"),
-        ("itl-dev-westeurope", "subscription:tenant:itl-dev", "uuid-dev"),
-        ("itl-staging-westeurope", "subscription:tenant:itl-staging", "uuid-staging"),
-        ("itl-infra-global", "subscription:tenant:itl-infra", "uuid-infra"),
-        ("itl-sandbox", "subscription:tenant:itl-sandbox", "uuid-sandbox"),
+        ("itl-prod-westeurope", "uuid-prod", "subscription:tenant:itl-prod"),
+        ("itl-dev-westeurope", "uuid-dev", "subscription:tenant:itl-dev"),
+        ("itl-staging-westeurope", "uuid-staging", "subscription:tenant:itl-staging"),
+        ("itl-infra-global", "uuid-infra", "subscription:tenant:itl-infra"),
+        ("itl-sandbox", "uuid-sandbox", "subscription:tenant:itl-sandbox"),
     ]
     
     async def side_effect(query, params):
-        if "SELECT name, id, subscription_id" in str(query):
+        if "SELECT name, subscription_id, id" in str(query):
             return mock_subscriptions
         elif "SELECT id FROM resource_groups" in str(query):
             # All RGs don't exist yet
@@ -245,11 +250,11 @@ async def test_seed_resource_groups_idempotent():
     # Mock query results
     mock_subscriptions = MagicMock()
     mock_subscriptions.fetchall.return_value = [
-        ("itl-prod-westeurope", "subscription:tenant:itl-prod", "uuid-prod"),
+        ("itl-prod-westeurope", "uuid-prod", "subscription:tenant:itl-prod"),
     ]
     
     async def side_effect(query, params):
-        if "SELECT name, id, subscription_id" in str(query):
+        if "SELECT name, subscription_id, id" in str(query):
             return mock_subscriptions
         elif "SELECT id FROM resource_groups" in str(query):
             # All RGs already exist

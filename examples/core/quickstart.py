@@ -21,7 +21,18 @@ async def quickstart():
     class TestProvider(ResourceProvider):
         def __init__(self):
             super().__init__("TestProvider")
-        
+
+        # The base class makes these protected hooks abstract. This example overrides
+        # the public methods below, so the hooks are never called.
+        async def _do_create_or_update_resource(self, request, context):
+            raise NotImplementedError
+
+        async def _do_get_resource(self, request, context):
+            raise NotImplementedError
+
+        async def _do_delete_resource(self, request, context):
+            raise NotImplementedError
+
         async def create_or_update_resource(self, request):
             logger.info(f"Creating resource: {request.resource_name}")
             return {"status": "created", "resource_id": f"test-{request.resource_name}"}
@@ -80,7 +91,7 @@ async def quickstart():
         list_request = ResourceRequest(
             subscription_id="my-subscription",
             resource_group="my-resource-group",
-            resource_name="",  # Empty for list operations
+            resource_name="list",  # ResourceRequest requires a non-empty name; list ignores it
             resource_type="TestResource", 
             location="westus2",
             provider_namespace="ITL.Test",

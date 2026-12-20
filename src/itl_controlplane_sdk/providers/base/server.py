@@ -205,7 +205,7 @@ class ProviderServer:
         """
         pass
 
-    def run(self, host: str = "0.0.0.0", port: int = 8000, **kwargs):
+    def run(self, host: str = "0.0.0.0", port: int = 8000, **kwargs):  # nosec B104 - server binds all interfaces by design (provider server)
         """Run the standalone server via uvicorn."""
         import uvicorn
 

@@ -122,28 +122,56 @@ def store(name, session, scope=DEFAULT_LOGIN_SCOPE):
             temporary.unlink(missing_ok=True)
 
 
-def browser_login(metadata, client_id, issuer_ca=None, port=8000, trailing_slash=False,
+# Each port must be registered as a redirect URI on the client in Keycloak
+# (http://localhost:<port>/callback), because OAuth2 compares redirect_uri literally.
+BROWSER_LOGIN_PORTS = (8765, 8766, 8767, 8768)
+
+
+def _bind_callback_server(handler, ports):
+    """Binds the loopback callback server on the first free port in ports.
+
+    Raises a clear error when every port is busy, instead of waiting for a
+    redirect that another process on the port would answer with a 404."""
+    for candidate in ports:
+        try:
+            return candidate, HTTPServer(('127.0.0.1', candidate), handler)
+        except OSError:
+            continue
+    raise RuntimeError(
+        f'Browser login needs a free local callback port, but all of {list(ports)} are in use. '
+        'Close the process listening on one of them and retry.')
+
+
+def browser_login(metadata, client_id, issuer_ca=None, port=None, trailing_slash=False,
                    request_scope='openid profile email'):
     verifier = secrets.token_urlsafe(64)
     nonce = secrets.token_urlsafe(32)
     # Matches itl-cli's actual registered Keycloak redirect URI exactly -
     # OAuth2 redirect_uri matching is a literal string compare, so host
-
-    # have to match what's configured there, not just resolve to the same
-    # place. trailing_slash is kept as a parameter for callers that register
-    # a different client/URI, but defaults to this one's real shape.
-    redirect_uri = f'http://127.0.0.1:{port}' + ('/' if trailing_slash else '')
-    oauth = OAuth2Session(client_id, token_endpoint_auth_method='none', redirect_uri=redirect_uri,
-                          scope=request_scope, code_challenge_method='S256')
-    url, state = oauth.create_authorization_url(metadata['authorization_endpoint'],
-                                                 code_verifier=verifier, nonce=nonce)
+    # Two registered shapes exist. An explicit port keeps the shape that port's
+    # client was registered with (127.0.0.1, root path). The default uses the
+    # itl-cli client's shape: localhost with /callback, on a fixed port list.
+    if port is None:
+        ports = BROWSER_LOGIN_PORTS
+        redirect_host = 'localhost'
+        accepted_path = '/callback' + ('/' if trailing_slash else '')
+        redirect_path = accepted_path
+    else:
+        ports = (port,)
+        redirect_host = '127.0.0.1'
+        accepted_path = '/'
+        redirect_path = '/' if trailing_slash else ''
     callback = {}
+    expected = {}
 
     class CallbackHandler(BaseHTTPRequestHandler):
         def do_GET(self):
             request = urlsplit(self.path)
-            values = parse_qs(request.query, keep_blank_values=True)
-            if values.get('state') != [state]:
+            if request.path != accepted_path:
+                self.send_error(404)
+                return
+            values = parse_qs(request.query)
+            if values.get('state') != [expected['state']]:
                 self.send_error(400, 'Invalid login state')
                 return
             callback.update(values)
@@ -155,7 +183,14 @@ def browser_login(metadata, client_id, issuer_ca=None, port=8000, trailing_slash
         def log_message(self, format, *args):
             return
 
-    with HTTPServer(('127.0.0.1', port), CallbackHandler) as server:
+    chosen_port, server = _bind_callback_server(CallbackHandler, ports)
+    redirect_uri = f'http://{redirect_host}:{chosen_port}{redirect_path}'
+    oauth = OAuth2Session(client_id, token_endpoint_auth_method='none', redirect_uri=redirect_uri,  # nosec B106 - false positive: string literal is not a credential
+                          scope=request_scope, code_challenge_method='S256')
+    url, state = oauth.create_authorization_url(metadata['authorization_endpoint'],
+                                                 code_verifier=verifier, nonce=nonce)
+    expected['state'] = state
+    with server:
         print(f'Open this URL to sign in: {url}', flush=True)
         webbrowser.open(url)
         # 10 minutes, not 180s - a first-ever login through a broker (GitHub,
@@ -182,7 +217,7 @@ def browser_login(metadata, client_id, issuer_ca=None, port=8000, trailing_slash
     return dict(tokens), nonce
 
 
-def login(name, issuer, client_id, mode, issuer_ca=None, port=8000, trailing_slash=False,
+def login(name, issuer, client_id, mode, issuer_ca=None, port=None, trailing_slash=False,
           scope=DEFAULT_LOGIN_SCOPE):
     if not client_id.strip():
         raise RuntimeError('Client ID must not be empty')
@@ -260,7 +295,7 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
             refresh_token = tokens.get('refresh_token')
             if not refresh_token:
                 raise RuntimeError('Session expired and has no refresh token; log in again')
-            oauth = OAuth2Session(session['client_id'], token_endpoint_auth_method='none')
+            oauth = OAuth2Session(session['client_id'], token_endpoint_auth_method='none')  # nosec B106 - false positive: string literal is not a credential
             refreshed = oauth.refresh_token(metadata['token_endpoint'], refresh_token=refresh_token,
                                             verify=session.get('issuer_ca') or True,
                                             allow_redirects=False, timeout=auth.TIMEOUT)
@@ -295,7 +330,7 @@ def _verified_session(name, session_id=None, scope=DEFAULT_LOGIN_SCOPE):
         return session, claims
 
 
-def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SCOPE):
+def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SCOPE):  # nosec B107 - false positive: empty or public default, not a credential
     """The access token by default. Use token_type='id' only for the Kubernetes OIDC path,
     since an ID token's audience is the client, not an API.
     The SDK does not validate the access token locally: the resource server must check its
@@ -304,7 +339,7 @@ def get_token(name, token_type='access', session_id=None, scope=DEFAULT_LOGIN_SC
     if token_type not in ('access', 'id'):
         raise ValueError("token_type must be 'access' or 'id'")
     session, claims = _verified_session(name, session_id, scope)
-    if token_type == 'id':
+    if token_type == 'id':  # nosec B105 - false positive: string literal is not a credential
         if not session['tokens'].get('id_token'):
             raise RuntimeError('Session has no ID token; log in again')
         return session['tokens']['id_token'], claims['exp']

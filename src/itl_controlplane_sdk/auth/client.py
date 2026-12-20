@@ -23,7 +23,7 @@ def resolve(scope: str):
 
 
 def login(scope: str, keycloak_url: str = DEFAULT_KEYCLOAK_URL, realm: str = DEFAULT_REALM,
-          mode: str = "browser", port: int = 8000) -> dict:
+          mode: str = "browser", port: int | None = None) -> dict:
     """Log in for a scope, replacing any existing session for it. Returns the verified claims."""
     full_name, client_id, _ = resolve(scope)
     if is_logged_in(full_name):
@@ -51,7 +51,7 @@ def logout(scope: str) -> bool:
     return True
 
 
-def token_with_expiry(scope: str, token_type: str = "access") -> tuple[str, float] | None:
+def token_with_expiry(scope: str, token_type: str = "access") -> tuple[str, float] | None:  # nosec B107 - false positive: empty or public default, not a credential
     """A (token, expiry_epoch) pair for a logged-in scope, refreshed when needed, or None if not logged in.
 
     token_type is "access" or "id"; kubectl's OIDC authenticator needs the id token.

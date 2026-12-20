@@ -61,7 +61,7 @@ class ProviderWorker(WorkerRole):
             self._consumer_task.cancel()
             try:
                 await self._consumer_task
-            except Exception:
+            except Exception:  # nosec B110 - best-effort step; failure must not break the wrapped operation
                 pass
         
         try:

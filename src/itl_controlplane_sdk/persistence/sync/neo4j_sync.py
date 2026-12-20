@@ -66,7 +66,7 @@ class Neo4jSyncService:
     unavailable.
     """
 
-    def __init__(
+    def __init__(  # nosec B107 - false positive: empty or public default, not a credential
         self,
         uri: str = "bolt://localhost:7687",
         username: str = "neo4j",

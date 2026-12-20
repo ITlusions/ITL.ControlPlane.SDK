@@ -43,21 +43,12 @@ class ResourceProviderError(Exception):
         error_code: str = "InternalError",
         status_code: int = 500,
     ):
-        super().__init__(message)
+        # Call Exception directly: with multiple inheritance (see ValidationError),
+        # super() would reach ControlPlaneError.__init__, which needs other arguments.
+        Exception.__init__(self, message)
         self.message = message
         self.error_code = error_code
         self.status_code = status_code
-
-
-class ResourceNotFoundError(ResourceProviderError):
-    """Exception for resource not found errors."""
-
-    def __init__(self, resource_id: str):
-        super().__init__(
-            f"Resource not found: {resource_id}",
-            error_code="ResourceNotFound",
-            status_code=404,
-        )
 
 
 class ResourceConflictError(ResourceProviderError):
@@ -212,6 +203,45 @@ class ValidationError(ResourceProviderError, ControlPlaneError):
         self.category = ErrorCategory.VALIDATION
         self.context = context
         self.original_error = original_error
+
+
+class InvalidSpecError(ValidationError):
+    """A resource specification is invalid (not retryable)."""
+
+
+class ResourceNotFoundError(ResourceProviderError, ControlPlaneError):
+    """
+    Resource not found (not retryable).
+
+    Caught as ``ResourceProviderError`` (status_code=404) or
+    ``ControlPlaneError`` (category=PERMANENT).
+    """
+
+    def __init__(self, resource_id: str):
+        ResourceProviderError.__init__(
+            self,
+            f"Resource not found: {resource_id}",
+            error_code="ResourceNotFound",
+            status_code=404,
+        )
+        self.category = ErrorCategory.PERMANENT
+        self.context = {}
+        self.original_error = None
+
+
+class ConflictError(ResourceConflictError, ControlPlaneError):
+    """
+    Resource conflict (not retryable).
+
+    Caught as ``ResourceProviderError`` (status_code=409) or
+    ``ControlPlaneError`` (category=PERMANENT).
+    """
+
+    def __init__(self, message: str):
+        ResourceConflictError.__init__(self, message)
+        self.category = ErrorCategory.PERMANENT
+        self.context = {}
+        self.original_error = None
 
 
 class AuthorizationError(ControlPlaneError):

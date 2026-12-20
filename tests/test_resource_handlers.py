@@ -1,4 +1,4 @@
-﻿"""
+"""
 Test suite for the Big 3 Resource Handlers.
 
 Tests:
@@ -10,6 +10,19 @@ Tests:
 import pytest
 from datetime import datetime, timezone
 from pydantic import BaseModel, field_validator, Field
+from itl_controlplane_sdk.providers.handlers.scoped import ScopedResourceHandler
+from itl_controlplane_sdk.providers.handlers.advanced import TimestampedResourceHandler, ProvisioningStateHandler, ValidatedResourceHandler
+
+# The mixins store nothing on their own; they are used with a storage base, as their docstrings show.
+class TimestampedStore(TimestampedResourceHandler, ScopedResourceHandler):
+    pass
+
+class ProvisioningStore(ProvisioningStateHandler, ScopedResourceHandler):
+    pass
+
+class ValidatedStore(ValidatedResourceHandler, ScopedResourceHandler):
+    pass
+
 
 from itl_controlplane_sdk.providers import (
     TimestampedResourceHandler,
@@ -30,7 +43,7 @@ class TestTimestampedResourceHandler:
     def test_created_timestamp_on_create(self):
         """Resources should have createdTime on creation."""
         storage = {}
-        handler = TimestampedResourceHandler(storage)
+        handler = TimestampedStore(storage)
         
         before = datetime.now(timezone.utc).isoformat()
         resource_id, config = handler.create_resource(
@@ -48,13 +61,15 @@ class TestTimestampedResourceHandler:
         assert config["createdBy"] == "user@company.com"
         assert config["modifiedBy"] == "user@company.com"
         
-        # Timestamp should be reasonable (between before and after)
-        assert before < config["createdTime"] < after
+        # Timestamp should be reasonable (between before and after). Compare as
+        # datetimes: the stored value is UTC ISO 8601 with a "Z" suffix.
+        created = datetime.fromisoformat(config["createdTime"].replace("Z", "+00:00"))
+        assert datetime.fromisoformat(before) <= created <= datetime.fromisoformat(after)
     
     def test_modified_timestamp_on_update(self):
         """Resources should have updated modifiedTime on update."""
         storage = {}
-        handler = TimestampedResourceHandler(storage)
+        handler = TimestampedStore(storage)
         
         # Create
         resource_id, created = handler.create_resource(
@@ -87,7 +102,7 @@ class TestTimestampedResourceHandler:
     def test_default_user_if_not_provided(self):
         """Should use 'system' as default user if not provided."""
         storage = {}
-        handler = TimestampedResourceHandler(storage)
+        handler = TimestampedStore(storage)
         
         resource_id, config = handler.create_resource(
             "test",
@@ -110,7 +125,7 @@ class TestProvisioningStateHandler:
     def test_created_in_accepted_state(self):
         """New resources should start in Accepted state."""
         storage = {}
-        handler = ProvisioningStateHandler(storage)
+        handler = ProvisioningStore(storage)
         
         resource_id, config = handler.create_resource(
             "test-rg",
@@ -125,7 +140,7 @@ class TestProvisioningStateHandler:
     def test_state_transitions(self):
         """Verify state transition history."""
         storage = {}
-        handler = ProvisioningStateHandler(storage)
+        handler = ProvisioningStore(storage)
         
         resource_id, config = handler.create_resource(
             "test-rg",
@@ -146,7 +161,7 @@ class TestProvisioningStateHandler:
     def test_delete_transitions_through_deleting_state(self):
         """Delete should transition through Deleting → Deleted."""
         storage = {}
-        handler = ProvisioningStateHandler(storage)
+        handler = ProvisioningStore(storage)
         
         resource_id, config = handler.create_resource(
             "test-rg",
@@ -172,7 +187,7 @@ class TestProvisioningStateHandler:
     def test_invalid_state_transition_fails(self):
         """Invalid state transitions should raise ValueError."""
         storage = {}
-        handler = ProvisioningStateHandler(storage)
+        handler = ProvisioningStore(storage)
         
         # Create resource (now in Succeeded state)
         resource_id, config = handler.create_resource(
@@ -208,7 +223,7 @@ class SimpleSchema(BaseModel):
         return v
 
 
-class ValidatingHandler(ValidatedResourceHandler):
+class ValidatingHandler(ValidatedStore):
     """Test handler with validation."""
     SCHEMA_CLASS = SimpleSchema
     UNIQUENESS_SCOPE = [UniquenessScope.SUBSCRIPTION]
@@ -287,7 +302,7 @@ class TestValidatedResourceHandler:
         """Handler without SCHEMA_CLASS should accept any data."""
         storage = {}
         
-        class NoSchemaHandler(ProvisioningStateHandler):
+        class NoSchemaHandler(ProvisioningStore):
             UNIQUENESS_SCOPE = [UniquenessScope.SUBSCRIPTION]
             RESOURCE_TYPE = "test"
             # No SCHEMA_CLASS defined
@@ -330,8 +345,19 @@ class VMSchema(BaseModel):
         return v
 
 
-class IntegratedVMHandler(ValidatedResourceHandler):
-    """Full handler with all three features."""
+class IntegratedVMHandler(
+    ValidatedResourceHandler,
+    ProvisioningStateHandler,
+    TimestampedResourceHandler,
+    ScopedResourceHandler,
+):
+    """Full handler with all three features.
+
+    Order matters: validation rebuilds the data from the schema and would drop
+    createdTime, so it runs first; timestamps are added after it, before storage.
+    Listing the bases explicitly keeps that order (ValidatedStore would put
+    ScopedResourceHandler ahead of the timestamp mixin).
+    """
     UNIQUENESS_SCOPE = [UniquenessScope.SUBSCRIPTION, UniquenessScope.RESOURCE_GROUP]
     RESOURCE_TYPE = "virtualmachines"
     SCHEMA_CLASS = VMSchema

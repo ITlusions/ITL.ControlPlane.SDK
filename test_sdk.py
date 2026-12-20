@@ -38,7 +38,19 @@ def test_basic_functionality():
         class TestProvider(ResourceProvider):
             def __init__(self):
                 super().__init__("TestProvider")
-            
+
+            # The base class makes these protected hooks abstract. This provider overrides
+            # the public methods below, so the hooks are never called; they exist only so
+            # the class can be instantiated.
+            async def _do_create_or_update_resource(self, request, context):
+                raise NotImplementedError
+
+            async def _do_get_resource(self, request, context):
+                raise NotImplementedError
+
+            async def _do_delete_resource(self, request, context):
+                raise NotImplementedError
+
             async def create_or_update_resource(self, request: ResourceRequest) -> ResourceResponse:
                 return ResourceResponse(
                     id=f"test-{request.resource_name}",

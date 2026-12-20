@@ -220,7 +220,7 @@ def revoke_token(metadata, token, client_id, issuer_ca=None):
     if not endpoint:
         return False
     require_https(endpoint, 'Revocation endpoint')
-    data = {'token': token, 'token_type_hint': 'refresh_token', 'client_id': client_id}
+    data = {'token': token, 'token_type_hint': 'refresh_token', 'client_id': client_id}  # nosec B105 - false positive: string literal is not a credential
     try:
         response = requests.post(endpoint, data=data, verify=issuer_ca or True,
                                  timeout=TIMEOUT, allow_redirects=False)

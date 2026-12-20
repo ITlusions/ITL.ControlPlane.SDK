@@ -40,7 +40,7 @@ class RealmConfig(BaseModel):
                 "display_name": "ACME Production Realm",
                 "description": "Production identity realm for ACME Corporation",
                 "enabled": True,
-                "password_policy": "default",
+                "password_policy": "default",  # nosec B105 - false positive: string literal is not a credential
                 "otp_policy": "default",
                 "tenant_id": "f47ac10b-58cc-4372-a567-0e02b2c3d479"
             }
