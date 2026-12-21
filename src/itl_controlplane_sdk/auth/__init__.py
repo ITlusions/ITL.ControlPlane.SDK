@@ -5,6 +5,17 @@ Deliberately lightweight (stdlib only) so that depending on this submodule speci
 heavier optional extras - same reasoning as `itl_controlplane_sdk.plugin`.
 """
 
+from itl_controlplane_sdk.auth.backend_credentials import (
+    BackendCredentials,
+    CredentialProvider,
+    SecretRefCredentialProvider,
+    StsCredentialProvider,
+    TokenExchangeCredentialProvider,
+)
 from itl_controlplane_sdk.auth.scopes import Action, Resource, ResourceRegistry, REGISTRY
 
-__all__ = ["Action", "Resource", "ResourceRegistry", "REGISTRY"]
+__all__ = [
+    "Action", "Resource", "ResourceRegistry", "REGISTRY",
+    "BackendCredentials", "CredentialProvider", "SecretRefCredentialProvider",
+    "StsCredentialProvider", "TokenExchangeCredentialProvider",
+]

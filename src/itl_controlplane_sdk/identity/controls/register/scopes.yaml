@@ -1,0 +1,78 @@
+# TIJDELIJK scope-register (alleen lokaal, geen productie).
+# Bron: custom scopes uit Keycloak discovery (realm itlusions) en de SC-xx checks van de itlc scopes-plugin.
+# Velden die nog niet bekend zijn staan op TODO. Vul ze in voordat je er controls op baseert.
+# Het SDK-model (Scope) vereist name, service, right en owner: die zijn hier placeholders.
+
+scopes:
+  - name: argocd-roles
+    service: argocd
+    right: "Argo CD rollen in de argocd_roles claim (admin, developer, viewer)"
+    owner: TODO
+    allowed_clients: [argocd, argocd-cli]
+    grant_groups: [itl-cluster-admin]
+    lifetime: null
+
+  - name: forgejo-git-pull
+    service: forgejo
+    right: "Git pull op Forgejo"
+    owner: TODO
+    allowed_clients: []
+    grant_groups: []
+    lifetime: null
+
+  - name: forgejo-packages-read
+    service: forgejo
+    right: "Packages lezen op Forgejo"
+    owner: TODO
+    allowed_clients: []
+    grant_groups: []
+    lifetime: null
+
+  - name: forgejo-packages-read-container-audit
+    service: forgejo
+    right: "Container-packages auditen op Forgejo"
+    owner: TODO
+    allowed_clients: []
+    grant_groups: []
+    lifetime: null
+
+  - name: forgejo-packages-write
+    service: forgejo
+    right: "Packages schrijven op Forgejo"
+    owner: TODO
+    allowed_clients: []
+    grant_groups: []
+    lifetime: null
+
+  - name: headplane-role
+    service: headplane
+    right: "Headplane-rol"
+    owner: TODO
+    allowed_clients: []
+    grant_groups: []
+    lifetime: null
+
+  - name: kc-admin-api
+    service: keycloak
+    right: "Keycloak admin-API"
+    owner: TODO
+    allowed_clients: []
+    grant_groups: []
+    lifetime: null
+
+controls:
+  - id: SC-02
+    description: "Clients met fullScopeAllowed uit (alleen de rollen die in de scope-mapping staan)"
+    guideline_refs: [TODO]
+    owner: TODO
+    measure_method: "itlc scopes check --control SC-02"
+    frequency: TODO
+
+  - id: SC-04
+    description: "Geregistreerde scopes worden gecontroleerd"
+    guideline_refs: [TODO]
+    owner: TODO
+    measure_method: "itlc scopes check --control SC-04"
+    frequency: TODO
+
+exceptions: []

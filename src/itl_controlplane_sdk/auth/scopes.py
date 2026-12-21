@@ -212,5 +212,44 @@ REGISTRY = ResourceRegistry(
                 "write": Action(name="write", client_id="forgejo-packages-write", request_scope="forgejo-packages-write"),
             },
         ),
+        "pulumi": Resource(
+            name="pulumi",
+            resource_id="e3779049-aadd-4909-8679-09e5da907d94",
+            default_action="read",
+            actions={
+                # All three actions share one resource_indicator: RFC 8707 identifies the
+                # *resource server* being targeted (the Pulumi state backend), not the
+                # permission level within it - read/write/admin differ by role/scope claims on
+                # the exchanged token, not by which resource server it's restricted to.
+                "read": Action(name="read", client_id="pulumi",
+                                resource_indicator="urn:itlc:resource-server:pulumi-state"),
+                # Shares "read"'s client via an optional client-scope, same shape as
+                # git.push/git.pull - write is a normal operational action (preview/up on
+                # non-prod stacks), not yet the isolated-blast-radius case admin is below.
+                "write": Action(name="write", client_id="pulumi", request_scope="pulumi-write",
+                                 resource_indicator="urn:itlc:resource-server:pulumi-state"),
+                # Deliberately its OWN, confidential client - admin covers destroy, backend/
+                # credential administration and prod-stack writes, a different risk tier than
+                # read/write. This client is never requested directly by an end-user session;
+                # only the API/reconciler holds its secret (see ITL.ControlPlane.CLI.Plugins'
+                # iac plugin and the pulumi-portal design docs for the token-exchange/approval
+                # flow that actually issues a short-lived admin-scoped token).
+                "admin": Action(name="admin", client_id="pulumi-admin",
+                                 resource_indicator="urn:itlc:resource-server:pulumi-state"),
+            },
+        ),
+        # One client per permission level, same isolation reasoning as packages.read/write:
+        # a read-only credential must not also grant sync or admin. The clients are defined in
+        # ITL.Keycloak.Tenants (argocd-read, argocd-write, argocd-admin).
+        "argocd": Resource(
+            name="argocd",
+            resource_id="db8938bf-9d63-43dc-aa81-a38ea7044ec7",
+            default_action="read",
+            actions={
+                "read": Action(name="read", client_id="argocd-read"),
+                "write": Action(name="write", client_id="argocd-write"),
+                "admin": Action(name="admin", client_id="argocd-admin"),
+            },
+        ),
     }
 )

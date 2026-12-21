@@ -864,21 +864,13 @@ class ResourceProvider(abc.ABC):
     ) -> str:
         """
         Generate standard ARM-style resource ID.
-        
+
         Format: /subscriptions/{sub}/resourceGroups/{rg}/providers/{namespace}/{type}/{name}
-        
-        Args:
-            subscription_id: Azure subscription ID
-            resource_group: Azure resource group name
-            resource_type: Resource type name
-            resource_name: Resource instance name
-            
-        Returns:
-            Standard resource ID string
         """
-        return (
-            f"/subscriptions/{subscription_id}/resourceGroups/{resource_group}/"
-            f"providers/{self.provider_namespace}/{resource_type}/{resource_name}"
+        # Local import to avoid circular dependency (utilities.registry -> base)
+        from ..utilities.resource_ids import ResourceIdParser  # noqa: PLC0415
+        return ResourceIdParser.build_arm(
+            subscription_id, resource_group, self.provider_namespace, resource_type, resource_name
         )
     
     def validate_request(self, request: ResourceRequest) -> List[str]:
