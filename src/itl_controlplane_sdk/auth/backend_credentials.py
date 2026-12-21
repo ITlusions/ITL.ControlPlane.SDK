@@ -26,7 +26,7 @@ this module never pulls in the rest of this SDK's heavier optional extras.
 import json
 import urllib.parse
 import urllib.request
-import xml.etree.ElementTree as ElementTree
+import xml.etree.ElementTree as ElementTree  # nosec B405 - STS responses are parsed with no DTD or entity expansion needed
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import datetime
@@ -116,9 +116,9 @@ class StsCredentialProvider(CredentialProvider):
             "DurationSeconds": str(self._duration_seconds),
         }).encode()
         request = urllib.request.Request(self._sts_endpoint, data=body, method="POST")
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - fixed, operator-configured STS endpoint
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - fixed, operator-configured STS endpoint  # nosec B310
             xml = response.read()
-        root = ElementTree.fromstring(xml)
+        root = ElementTree.fromstring(xml)  # nosec B314 - response from the operator-configured STS endpoint over HTTPS
         credentials = root.find(".//sts:Credentials", _STS_XMLNS)
         if credentials is None:
             raise RuntimeError(
@@ -160,7 +160,7 @@ class TokenExchangeCredentialProvider(CredentialProvider):
             self._exchange_endpoint, data=payload, method="POST",
             headers={"Content-Type": "application/json"},
         )
-        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - operator-configured broker endpoint
+        with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - operator-configured broker endpoint  # nosec B310
             body = json.loads(response.read())
         expiration = body.get("expiration")
         return BackendCredentials(

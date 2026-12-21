@@ -3,7 +3,7 @@
 import argparse
 import logging
 import re
-import subprocess
+import subprocess  # nosec B404 - argv lists only, never a shell
 from abc import abstractmethod
 
 from itl_controlplane_sdk.messaging.events.interfaces import EventSource
@@ -40,7 +40,7 @@ class Plugin(EventSource):
 
         session_name = name or self.cli_name
         try:
-            token, _expiry = _session.get_token(session_name, token_type='access', scope=scope)
+            token, _expiry = _session.get_token(session_name, token_type='access', scope=scope)  # nosec B106 - token type selector, not a credential
         except RuntimeError as error:
             raise RuntimeError(
                 f"Not logged in for scope {scope!r}; run `{self.usage('login', '--scope', scope)}` first."
@@ -85,7 +85,7 @@ class Plugin(EventSource):
         if any(not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]*', command) for command in commands):
             raise ValueError('Native help accepts command names only')
         try:
-            result = subprocess.run([binary, *commands, '--help'], capture_output=True, text=True,
+            result = subprocess.run([binary, *commands, '--help'], capture_output=True, text=True,  # nosec B603 - argv list, command names validated above
                                     check=False, timeout=10)
         except subprocess.TimeoutExpired as error:
             raise RuntimeError(f'Native help timed out for {binary}') from error

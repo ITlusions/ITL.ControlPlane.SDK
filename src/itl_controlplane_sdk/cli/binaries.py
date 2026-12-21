@@ -22,7 +22,9 @@ def install_dir():
 
 def fetch(url):
     """Return the bytes at a fixed HTTPS URL, with a timeout."""
-    with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_SECONDS) as response:  # noqa: S310 - caller passes a fixed HTTPS URL
+    if not url.startswith('https://'):
+        raise ValueError('fetch only accepts https URLs')
+    with urllib.request.urlopen(url, timeout=FETCH_TIMEOUT_SECONDS) as response:  # noqa: S310 - https enforced above  # nosec B310
         return response.read()
 
 

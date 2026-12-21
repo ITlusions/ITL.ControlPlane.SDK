@@ -29,7 +29,7 @@ class EventName:
     OIDC_SESSION_CREATED = 'oidc.session_created'
     OIDC_SESSION_REMOVED = 'oidc.session_removed'
     OIDC_LOGIN_FAILED = 'oidc.login_failed'
-    OIDC_TOKEN_ISSUED = 'oidc.token_issued'
+    OIDC_TOKEN_ISSUED = 'oidc.token_issued'  # nosec B105 - event name, not a credential
     OIDC_CONTEXT_CREATED = 'oidc.context_created'
     ACCESS_PERMISSIONS_CHECKED = 'access.permissions_checked'
 

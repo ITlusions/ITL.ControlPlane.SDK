@@ -128,7 +128,7 @@ class Plugin(ABC):
 
         session_name = name or self.cli_name
         try:
-            token, _expiry = _session.get_token(session_name, token_type="access", scope=scope)
+            token, _expiry = _session.get_token(session_name, token_type="access", scope=scope)  # nosec B106 - token type selector, not a credential
         except RuntimeError as error:
             raise RuntimeError(
                 f"Not logged in for scope {scope!r}; run `{self.usage('login', '--scope', scope)}` first."
