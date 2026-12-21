@@ -7,7 +7,14 @@ Provides:
 """
 
 from .registry import ResourceProviderRegistry, resource_registry
-from .resource_ids import ResourceIdentity, generate_resource_id, parse_resource_id
+from .resource_ids import (
+    ResourceIdentity,
+    ResourceIdParser,
+    generate_resource_id,
+    parse_resource_id,
+    parse_arn,
+    parse_urn,
+)
 
 __all__ = [
     # Registry
@@ -15,6 +22,9 @@ __all__ = [
     "resource_registry",
     # Resource ID utilities
     "ResourceIdentity",
+    "ResourceIdParser",
     "generate_resource_id",
     "parse_resource_id",
+    "parse_arn",
+    "parse_urn",
 ]

@@ -42,8 +42,11 @@ from .utilities import (
     ResourceProviderRegistry,
     resource_registry,
     ResourceIdentity,
+    ResourceIdParser,
     generate_resource_id,
     parse_resource_id,
+    parse_arn,
+    parse_urn,
 )
 
 __all__ = [
@@ -73,7 +76,10 @@ __all__ = [
     "ResourceProviderRegistry",
     "resource_registry",
     "ResourceIdentity",
+    "ResourceIdParser",
     "generate_resource_id",
     "parse_resource_id",
+    "parse_arn",
+    "parse_urn",
 ]
 

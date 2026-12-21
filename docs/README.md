@@ -26,6 +26,8 @@ Numbered `x.y-title.md` files, grouped into one subfolder per section (`x-sectio
 | [3.3-api-endpoints.md](./3-features/3.3-api-endpoints.md) | FastAPI integration, `AppFactory`, middleware, HTTP routing |
 | [3.4-async-patterns.md](./3-features/3.4-async-patterns.md) | Service Bus, async provider modes, message queuing |
 | [3.5-worker-roles.md](./3-features/3.5-worker-roles.md) | Job queue, worker lifecycle, async offloading, scaling |
+| [3.6-plugin-ecosystem.md](./3-features/3.6-plugin-ecosystem.md) | `Plugin` base classes, `cli_name`/`usage`, event naming, passthrough commands, `Plugin.token()`, secrets, table rendering |
+| [3.7-auth-scopes-registry.md](./3-features/3.7-auth-scopes-registry.md) | `auth.scopes.REGISTRY` — resource/action/Keycloak-client mapping, identifier forms, RFC 8707 resource indicators |
 
 ## 4 — Guides
 | | |
@@ -59,7 +61,8 @@ Numbered `x.y-title.md` files, grouped into one subfolder per section (`x-sectio
 | [6.1-iam-implementation.md](./6-roadmap/6.1-iam-implementation.md) | IAM implementation roadmap |
 | [6.2-lifecycle-hooks-integration.md](./6-roadmap/6.2-lifecycle-hooks-integration.md) | Lifecycle hooks integration roadmap |
 | [6.3-mixin-design-roadmap.md](./6-roadmap/6.3-mixin-design-roadmap.md) | Mixin design roadmap |
-| [6.4-pulumi-integration.md](./6-roadmap/6.4-pulumi-integration.md) | Pulumi integration roadmap |
+| [6.4-pulumi-integration.md](./6-roadmap/6.4-pulumi-integration.md) | Pulumi integration roadmap (the `itl_controlplane_sdk.pulumi` ARM/Azure component layer) |
+| [6.5-pulumi-state-backend-login.md](./6-roadmap/6.5-pulumi-state-backend-login.md) | Pulumi-*stack* login/roles/token-exchange open points (a different "Pulumi" than 6.4 — see the doc's own note) |
 
 ---
 
