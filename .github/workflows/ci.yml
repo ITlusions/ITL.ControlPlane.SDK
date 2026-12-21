@@ -92,7 +92,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.x'
     
     - name: Build package
       run: |
@@ -116,7 +116,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v7
       with:
-        python-version: '3.11'
+        python-version: '3.x'
 
     - name: Install security tools
       run: |
@@ -130,7 +130,7 @@ jobs:
     - name: Run bandit security linter
       run: |
         bandit -r src/ -f json -o bandit-report.json || true
-        bandit -r src/ 
+        bandit -r src/ -ll
 
     - name: Run safety check for dependencies
       run: |

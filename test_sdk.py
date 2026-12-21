@@ -28,9 +28,10 @@ def test_basic_functionality():
             ResourceRequest, 
             ResourceResponse, 
             ResourceListResponse,
-            ProvisioningState
+            ProvisioningState,
+            ProviderContext
         )
-        
+
         # Create a registry
         registry = ResourceProviderRegistry()
         
@@ -62,9 +63,11 @@ def test_basic_functionality():
                     provisioning_state=ProvisioningState.SUCCEEDED
                 )
             
-            async def get_resource(self, resource_id: str) -> ResourceResponse:
+            async def _do_get_resource(
+                self, request: ResourceRequest, context: ProviderContext
+            ) -> ResourceResponse:
                 return ResourceResponse(
-                    id=resource_id,
+                    id=request.resource_name,
                     name="test-resource",
                     type="test",
                     location="eastus",
@@ -73,12 +76,19 @@ def test_basic_functionality():
                     provisioning_state=ProvisioningState.SUCCEEDED
                 )
             
-            async def delete_resource(self, resource_id: str) -> bool:
-                return True
-            
-            async def list_resources(self, resource_group: str) -> ResourceListResponse:
-                return ResourceListResponse(value=[])
-        
+            async def _do_delete_resource(
+                self, request: ResourceRequest, context: ProviderContext
+            ) -> ResourceResponse:
+                return ResourceResponse(
+                    id=request.resource_name,
+                    name=request.resource_name,
+                    type=request.resource_type,
+                    location=request.location,
+                    properties={},
+                    tags={},
+                    provisioning_state=ProvisioningState.SUCCEEDED
+                )
+
         # Register the provider
         provider = TestProvider()
         registry.register_provider("test", "testType", provider)
