@@ -131,6 +131,9 @@ where = ["src"]
 [tool.setuptools.package-dir]
 "" = "src"
 
+[tool.setuptools.package-data]
+"itl_controlplane_sdk.identity.controls" = ["register/*.yaml"]
+
 [project.scripts]
 itl-arm-deploy = "itl_controlplane_sdk.pulumi.arm_deployment:_main"
 itl-arm-convert = "itl_controlplane_sdk.pulumi.arm_converter:_main"
